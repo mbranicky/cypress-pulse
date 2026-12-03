@@ -42,24 +42,6 @@ jobs:
       - name: Verify npm publication gates
         run: npm exec --yes --package=npm@11.5.1 -- npm run test:publishing
 
-      - name: Typecheck Paseo 0.12 compatibility
-        run: npm run typecheck:paseo-012
-
-      - name: Typecheck Paseo 0.13 compatibility
-        run: npm run typecheck:paseo-013
-
-      - name: Typecheck Paseo 0.14 compatibility
-        run: npm run typecheck:paseo-014
-
-      - name: Typecheck Paseo 0.15 compatibility
-        run: npm run typecheck:paseo-015
-
-      - name: Typecheck Paseo 0.16 compatibility
-        run: npm run typecheck:paseo-016
-
-      - name: Typecheck Paseo 0.17 compatibility
-        run: npm run typecheck:paseo-017
-
       - name: Typecheck Paseo 0.18 compatibility
         run: npm run typecheck:paseo-018
 

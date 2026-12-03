@@ -2,9 +2,9 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { exec, npmCommand, root } from "./package.mjs";
 
-const version = process.argv[2] || "0.12.0";
-if (!["0.12.0", "0.13.0", "0.14.0", "0.15.0", "0.16.0", "0.17.0", "0.17.1", "0.18.0", "0.18.1", "0.19.0"].includes(version)) {
-  throw new Error("Choose a verified SDK target: 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.17.0, 0.17.1, 0.18.0, 0.18.1 or 0.19.0.");
+const version = process.argv[2] || "0.18.0";
+if (!["0.18.0", "0.18.1", "0.19.0"].includes(version)) {
+  throw new Error("Choose a supported SDK target: 0.18.0, 0.18.1 or 0.19.0.");
 }
 // Keep dependencies beneath the checkout so host peers (React, Zod, etc.)
 // resolve from the locked development tree, without replacing its minimum SDK.
