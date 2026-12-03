@@ -2,6 +2,12 @@
 
 Version history from the repository's implementation commits. These entries describe plugin versions; they do not imply npm publication.
 
+## Unreleased
+
+- Support only Paseo 0.18.x and 0.19.x (`>=0.18.0 <0.20.0`); older lines are no longer supported by current source.
+- Align the development SDK with 0.18.0 and retain CI compatibility checks only for 0.18.0, 0.18.1 and 0.19.0.
+- Adopt a rolling two-release-line support policy. Published 1.4.3 and its historical compatibility record are unchanged.
+
 ## 1.4.3
 
 - Support Paseo app and daemon 0.19 with the range `>=0.11.2 <0.20.0`, retaining all previously supported versions.

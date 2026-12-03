@@ -6,7 +6,7 @@ verifying a release does not publish it. npm publication is a separate action.
 ## Release scope
 
 The current source targets Cypress end-to-end tests on macOS desktop with
-Paseo app and daemon `>=0.11.2 <0.20.0`, Cypress `>=16.0.0 <17.0.0`, and helper
+Paseo app and daemon `>=0.18.0 <0.20.0`, Cypress `>=16.0.0 <17.0.0`, and helper
 Node `^22.18.0 || ^24.0.0`. Ubuntu CI verifies the batch helper and filesystem
 logic on both supported Node lines. Linux desktop, Windows, mobile clients and
 component testing remain unverified. Do not describe CI coverage as desktop
@@ -17,6 +17,12 @@ batch command logs and arbitrary browser-console capture are unavailable.
 Screenshots and videos retain the documented preview limits. No stop/rerun
 controls are included in this release.
 
+Support only the current and immediately previous Paseo release lines. For Paseo
+0.x, a release line is the minor version (currently 0.18.x and 0.19.x). When
+updating support, advance both manifest bounds, align the locked development SDK
+with the oldest supported version, and remove checks for older lines. Preserve
+historical release notes and verification evidence.
+
 ## Before changing the version
 
 1. Require green typechecking, unit tests and package integration checks on both
@@ -26,12 +32,6 @@ controls are included in this release.
    npm ci
    npm run check
    npm exec --yes --package=npm@11.5.1 -- npm run test:publishing
-   npm run typecheck:paseo-012
-   npm run typecheck:paseo-013
-   npm run typecheck:paseo-014
-   npm run typecheck:paseo-015
-   npm run typecheck:paseo-016
-   npm run typecheck:paseo-017
    npm run typecheck:paseo-018
    npm run typecheck:paseo-019
    npm run test:package -- --integration --output work/release

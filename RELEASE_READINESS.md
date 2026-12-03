@@ -1,5 +1,17 @@
 # Release verification
 
+## Unreleased: two-line support policy
+
+Current source requires Paseo `>=0.18.0 <0.20.0`. The development SDK is 0.18.0;
+CI checks only 0.18.0, 0.18.1 and 0.19.0. The package version remains 1.4.3 at
+the maintainer's request; this change requires a new version before publication.
+Historical 1.4.3 evidence below describes the already-published artifact.
+
+Verified: 48 regressions and minimum-SDK typechecking on Node 22.18.0 and
+24.16.0; exact SDK checks for 0.18.0, 0.18.1 and 0.19.0; production-only
+package validation with 44 installed-module regressions; accepted/rejected
+manifest boundaries; zero production audit findings. No runtime code changed.
+
 ## 1.4.3
 
 Paseo 0.19 compatibility patch, from the published 1.4.2 baseline. The app/daemon
