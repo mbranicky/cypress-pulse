@@ -1,5 +1,34 @@
 # Release verification
 
+## 1.4.3
+
+Paseo 0.19 compatibility patch, from the published 1.4.2 baseline. The app/daemon
+range is `>=0.11.2 <0.20.0`; no runtime API adaptations or dependency changes.
+
+- Exact 0.19.0 SDK checks pass on Node 22.18.0 and 24.16.0, alongside every previous
+  exact SDK check and the locked minimum SDK 0.11.2. The existing panel-opening API
+  remains a supported deprecated alias in the exact 0.19.0 SDK.
+- Baseline: 48 regressions, 14 publication guard tests, and seven packaged Cypress
+  integrations pass. Production package integrations pass on both supported Node lines.
+- The isolated 0.19.0 daemon rejects the original manifest; a range-only copy
+  activates and reloads. Batch/interactive outcomes, retries, hook logs, source,
+  media, settings, owned skill links and reload during execution pass.
+- Desktop 0.19.0 renders the dashboard, failure and flaky results, numbered test
+  source, full spec preview and persisted capture settings in the isolated host.
+- Production audit: zero findings. Development-only findings affect cross-spawn
+  (critical, Windows batch command injection), systeminformation (high, Windows
+  services command injection), ws (high, memory exhaustion), fast-uri and qs
+  (moderate, input handling), and terser (moderate, source-map disclosure). These
+  packages are absent from production dependencies. No unrelated development or
+  host-library upgrades are included in this compatibility patch.
+- Browser checks use bundled Electron and Chromium 156; CI retains its pinned
+  Chrome for Testing 156.0.8078.80 and screenshot-resolution coverage.
+- No plugin visual changes; existing screenshots remain applicable. Daily plugin
+  installation and settings are unchanged. Only the isolated test desktop is closed.
+
+Exact candidate and post-publication evidence are kept outside published contents
+in `work/release-1.4.3/`. Tagging and publication follow exact merged-main CI.
+
 ## 1.4.2
 
 Paseo 0.18 compatibility patch, from the published 1.4.1 baseline. The app/daemon

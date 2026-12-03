@@ -2,6 +2,12 @@
 
 Version history from the repository's implementation commits. These entries describe plugin versions; they do not imply npm publication.
 
+## 1.4.3
+
+- Support Paseo app and daemon 0.19 with the range `>=0.11.2 <0.20.0`, retaining all previously supported versions.
+- Add the exact 0.19.0 SDK check to both required Node CI jobs, retaining the minimum and previous SDK checks.
+- Verify desktop and daemon 0.19.0 with batch and interactive results, retries, logs, source previews, media, settings and reload. Runtime behavior and dependency versions are unchanged.
+
 ## 1.4.2
 
 - Pin CI Chrome for Testing to 156.0.8078.80 to retain Chromium screenshot-scale coverage while Cypress 16.1.1 is incompatible with runner Chrome 158.
