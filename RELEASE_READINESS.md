@@ -1,16 +1,28 @@
 # Release verification
 
-## Unreleased: two-line support policy
+## 1.4.4
 
-Current source requires Paseo `>=0.18.0 <0.20.0`. The development SDK is 0.18.0;
-CI checks only 0.18.0, 0.18.1 and 0.19.0. The package version remains 1.4.3 at
-the maintainer's request; this change requires a new version before publication.
-Historical 1.4.3 evidence below describes the already-published artifact.
+Support-policy patch from published 1.4.3. Requires Paseo `>=0.18.0 <0.20.0`;
+older lines are intentionally unsupported. The locked development SDK is 0.18.0,
+and both required CI jobs check only 0.18.0, 0.18.1 and 0.19.0.
 
-Verified: 48 regressions and minimum-SDK typechecking on Node 22.18.0 and
-24.16.0; exact SDK checks for 0.18.0, 0.18.1 and 0.19.0; production-only
-package validation with 44 installed-module regressions; accepted/rejected
-manifest boundaries; zero production audit findings. No runtime code changed.
+The preceding support-policy checks passed 48 regressions and minimum-SDK
+typechecking on Node 22.18.0 and 24.16.0, all three exact supported SDK checks,
+production packaging with 44 installed-module regressions, manifest boundaries
+and a clean production audit. Final package and isolated runtime evidence is
+recorded in `work/release-1.4.4/` before the release PR.
+
+Client/runtime behavior and screenshots are unchanged. The isolated Paseo 0.19.0
+visual verification recorded for 1.4.3 remains applicable: dashboard, failure and
+flaky results, numbered source/full-file preview and persisted capture settings.
+The final artifact passed fresh isolated activation, batch/interactive reruns,
+retry and hook logs, source and media, settings, skill and reload checks. Both
+Node lines passed seven packaged Cypress integrations and produced identical
+59-file tarballs. All 14 publication guard tests pass. Production audit is clean;
+development-only cross-spawn, fast-uri, qs, systeminformation, terser and ws
+findings remain outside the production artifact. Daily Paseo remains untouched.
+
+Historical release evidence below describes its original published artifacts.
 
 ## 1.4.3
 
