@@ -1,6 +1,6 @@
 {
   "name": "paseo-cypress-pulse",
-  "version": "1.4.4",
+  "version": "1.4.5",
   "description": "A standalone Cypress run dashboard for Paseo",
   "license": "MIT",
   "type": "module",
