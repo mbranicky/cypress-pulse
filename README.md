@@ -6,7 +6,7 @@ Current version: **1.4.4** · [Release notes](RELEASE_NOTES.md) · [Release proc
 
 Watch Cypress tests from Paseo’s Explorer panel while your agent works. Follow live spec progress, browse tests grouped by their spec file, inspect source, and browse screenshots and spec videos without leaving the workspace. A composer pill above the prompt keeps the run visible when the panel is closed.
 
-Version **1.4.4** supports only the two latest Paseo release lines: **0.18.x and 0.19.x**. Older Paseo versions are no longer supported. See [release notes](RELEASE_NOTES.md#144).
+Current source supports only the two latest Paseo release lines: **0.19.x and 0.20.x**. This change is unreleased; published **1.4.4** supports 0.18.x and 0.19.x. See [unreleased changes](RELEASE_NOTES.md#unreleased).
 
 The npm package name is **`paseo-cypress-pulse`**. Paseo’s plugin ID, the helper command, and the agent skill remain `cypress-pulse`; the GitHub repository remains `mbranicky/cypress-pulse`.
 
@@ -60,7 +60,7 @@ The installer runs only when clicked. Existing files or links owned by another i
 
 | Component            | Supported versions      |
 | -------------------- | ----------------------- |
-| Paseo app and daemon | `>=0.18.0 <0.20.0`      |
+| Paseo app and daemon | `>=0.19.0 <0.21.0`      |
 | Project Cypress      | `>=16.0.0 <17.0.0`      |
 | Helper Node.js       | `^22.18.0` or `^24.0.0` |
 
@@ -173,7 +173,7 @@ One-time setup is required on GitHub and npmjs.com. See the
 
 ## Development and verification
 
-[GitHub Actions](https://github.com/mbranicky/cypress-pulse/actions/workflows/tests.yml) runs typechecking, unit tests, and Cypress integration tests for pull requests targeting `main` and every push to `main`, using Ubuntu with Node 22.18.0 and 24.x. PR tests run when a pull request is opened, reopened, or updated with new commits. Marking a draft ready for review does not rerun unchanged code. Both Node jobs typecheck the client, server and shared code against Paseo 0.18.0, 0.18.1 and 0.19.0. The locked development SDK is 0.18.0, matching the supported minimum. Run `npm run typecheck:paseo-018` and `npm run typecheck:paseo-019` locally for the isolated checks. CI pins Chrome for Testing 156.0.8078.80 for Chromium integrations because Cypress 16.1.1 fails before tests start with Chrome 158. The test workflow also supports manual runs and tests the npm publication gates. It audits production dependencies and verifies a clean production-only npm package, including Git dependency preparation and real Cypress runs through the packaged helper.
+[GitHub Actions](https://github.com/mbranicky/cypress-pulse/actions/workflows/tests.yml) runs typechecking, unit tests, and Cypress integration tests for pull requests targeting `main` and every push to `main`, using Ubuntu with Node 22.18.0 and 24.x. PR tests run when a pull request is opened, reopened, or updated with new commits. Marking a draft ready for review does not rerun unchanged code. Both Node jobs typecheck the client, server and shared code against Paseo 0.19.0, 0.20.0, 0.20.1 and 0.20.2. The locked development SDK is 0.19.0, matching the supported minimum. Run `npm run typecheck:paseo-019` and `npm run typecheck:paseo-020` locally for the isolated checks. CI pins Chrome for Testing 156.0.8078.80 for Chromium integrations because Cypress 16.1.1 fails before tests start with Chrome 158. The test workflow also supports manual runs and tests the npm publication gates. It audits production dependencies and verifies a clean production-only npm package, including Git dependency preparation and real Cypress runs through the packaged helper.
 
 ```sh
 npm ci
