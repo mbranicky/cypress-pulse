@@ -1,5 +1,29 @@
 # Release verification
 
+## 1.4.5
+
+Paseo 0.20 support patch from published 1.4.4. Requires Paseo `>=0.19.0 <0.21.0`;
+0.18 is intentionally unsupported. The locked development SDK is 0.19.0, and both
+required CI jobs check 0.19.0, 0.20.0, 0.20.1 and 0.20.2. Plugin SDK 0.20 changes
+are additive; no runtime API adaptations or production dependency changes.
+
+Paseo 0.20.1 pins zod 4.4.3 exactly. The SDK check now resolves zod from the
+locked development tree, as for other host libraries; the plugin source also
+typechecks against zod 4.4.3.
+
+Node 22.18.0 and 24.16.0 each passed 48 regressions, 44 installed-module
+regressions and seven packaged Cypress integrations (Chromium 156), and produced
+identical 59-file tarballs (SHA-256
+`e54f88e85027b3ba8a02baf580dc49d461e6cbc54bb3565b5e85554b8afdd03d`). All four exact
+SDK checks and 14 publication guard tests pass. A separate Paseo 0.20.2 daemon
+activated and reloaded the exact tarball and passed batch/interactive collection,
+reruns, retry and hook logs, source and media, settings, skill and reload during
+execution. Production audit is clean. Development-only findings from 1.4.4 remain;
+a new moderate `glob` advisory reaches the React Native development tree through
+rimraf, jest and babel tooling, with unchanged dependency versions and outside the
+production artifact. Screenshots are unchanged. Daily Paseo remains untouched.
+Evidence is kept in `work/release-1.4.5/`.
+
 ## 1.4.4
 
 Support-policy patch from published 1.4.3. Requires Paseo `>=0.18.0 <0.20.0`;

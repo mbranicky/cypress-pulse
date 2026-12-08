@@ -2,11 +2,11 @@
 
 <img src="assets/icon.png" width="64" height="64" alt="Cypress Pulse Signal icon">
 
-Current version: **1.4.4** · [Release notes](RELEASE_NOTES.md) · [Release procedure](RELEASING.md)
+Current version: **1.4.5** · [Release notes](RELEASE_NOTES.md) · [Release procedure](RELEASING.md)
 
 Watch Cypress tests from Paseo’s Explorer panel while your agent works. Follow live spec progress, browse tests grouped by their spec file, inspect source, and browse screenshots and spec videos without leaving the workspace. A composer pill above the prompt keeps the run visible when the panel is closed.
 
-Current source supports only the two latest Paseo release lines: **0.19.x and 0.20.x**. This change is unreleased; published **1.4.4** supports 0.18.x and 0.19.x. See [unreleased changes](RELEASE_NOTES.md#unreleased).
+Version **1.4.5** supports only the two latest Paseo release lines: **0.19.x and 0.20.x**. Paseo 0.18 is no longer supported. See [release notes](RELEASE_NOTES.md#145).
 
 The npm package name is **`paseo-cypress-pulse`**. Paseo’s plugin ID, the helper command, and the agent skill remain `cypress-pulse`; the GitHub repository remains `mbranicky/cypress-pulse`.
 
@@ -32,19 +32,19 @@ The composer pill keeps run status visible without a toolbar spinner. Click it t
 
 ## Get started
 
-Install version **1.4.4**, including support for Paseo 0.19:
+Install version **1.4.5**, including support for Paseo 0.20:
 
 ```sh
-paseo plugin install npm:paseo-cypress-pulse@1.4.4
+paseo plugin install npm:paseo-cypress-pulse@1.4.5
 ```
 
 Existing npm installations can update with:
 
 ```sh
-paseo plugin update cypress-pulse --version 1.4.4 --yes
+paseo plugin update cypress-pulse --version 1.4.5 --yes
 ```
 
-For installation from Git, use `paseo plugin install github:mbranicky/cypress-pulse --ref paseo-cypress-pulse-v1.4.4`.
+For installation from Git, use `paseo plugin install github:mbranicky/cypress-pulse --ref paseo-cypress-pulse-v1.4.5`.
 
 1. Open a project workspace in Paseo, then choose **Open Cypress Pulse** in the Command Center. The panel opens in Explorer.
 2. Click **Install skill** in the panel. It adds user-level skill links on the daemon host in `~/.agents/skills`, `~/.claude/skills`, and `~/.codex/skills`.
