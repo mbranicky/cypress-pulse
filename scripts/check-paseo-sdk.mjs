@@ -2,9 +2,9 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { exec, npmCommand, root } from "./package.mjs";
 
-const version = process.argv[2] || "0.18.0";
-if (!["0.18.0", "0.18.1", "0.19.0"].includes(version)) {
-  throw new Error("Choose a supported SDK target: 0.18.0, 0.18.1 or 0.19.0.");
+const version = process.argv[2] || "0.19.0";
+if (!["0.19.0", "0.20.0", "0.20.1", "0.20.2"].includes(version)) {
+  throw new Error("Choose a supported SDK target: 0.19.0, 0.20.0, 0.20.1 or 0.20.2.");
 }
 // Keep dependencies beneath the checkout so host peers (React, Zod, etc.)
 // resolve from the locked development tree, without replacing its minimum SDK.
@@ -17,6 +17,9 @@ try {
     "--ignore-scripts", "--legacy-peer-deps", "--no-audit", "--no-fund",
     ...["plugin", "client", "protocol"].map((name) => `@getpaseo/${name}@${version}`),
   ], { timeout: 120_000 });
+  // Paseo 0.20.1+ pins zod exactly; a second zod version beside the locked
+  // one makes tsc compare both type trees and run out of memory.
+  await rm(join(scratch, "node_modules", "zod"), { recursive: true, force: true });
   const paths = {};
   for (const name of ["plugin", "client", "protocol"]) {
     const pkg = join(scratch, "node_modules", "@getpaseo", name);

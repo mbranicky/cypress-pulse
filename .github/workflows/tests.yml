@@ -42,11 +42,11 @@ jobs:
       - name: Verify npm publication gates
         run: npm exec --yes --package=npm@11.5.1 -- npm run test:publishing
 
-      - name: Typecheck Paseo 0.18 compatibility
-        run: npm run typecheck:paseo-018
-
       - name: Typecheck Paseo 0.19 compatibility
         run: npm run typecheck:paseo-019
+
+      - name: Typecheck Paseo 0.20 compatibility
+        run: npm run typecheck:paseo-020
 
       # Cypress 16.1.1 fails before tests start with the runner's Chrome 158.
       # Keep Chromium-specific screenshot-scale coverage on a known compatible build.
