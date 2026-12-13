@@ -1,5 +1,9 @@
 # Release verification
 
+## 1.4.6
+
+Paseo 0.21.2 rejected the 1.4.5 manifest. The new range is `>=0.20.0 <0.22.0` with 0.20.0 as the locked minimum. Exact SDK checks passed for 0.20.0 through 0.20.3 and 0.21.0 through 0.21.2. An isolated 0.21.2 desktop and daemon verified the dashboard, failure and retry results, reload, settings, media, source previews and interactive reruns. No runtime API changes were required.
+
 ## 1.4.5
 
 Paseo 0.20 support patch from published 1.4.4. Requires Paseo `>=0.19.0 <0.21.0`;

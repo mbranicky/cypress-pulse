@@ -2,6 +2,10 @@
 
 Version history from the repository's implementation commits. These entries describe plugin versions; they do not imply npm publication.
 
+## 1.4.6
+
+Cypress Pulse now supports Paseo 0.20.x and 0.21.x, including 0.21.2. Users on Paseo 0.19.x should stay on Cypress Pulse 1.4.5 until they upgrade Paseo.
+
 ## 1.4.5
 
 - Support only Paseo 0.19.x and 0.20.x (`>=0.19.0 <0.21.0`); Paseo 0.18 is no longer supported.
