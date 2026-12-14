@@ -1,5 +1,5 @@
 import { Text, View } from "react-native";
-import { batchProgress, testProgress } from "../shared/progress.mjs";
+import { batchProgress, inactivity, testProgress } from "../shared/progress.mjs";
 import type { PulseRun } from "../shared/rpc";
 import { basename, duration, tone, StatusIcon, live, type Colors } from "./ui";
 
@@ -15,6 +15,7 @@ export function RunSummary({
   const progress = testProgress(run);
   const batch = run.batch;
   const plan = batchProgress(run);
+  const idle = inactivity(run, now);
   const segmentColor = (status: string) =>
     status === "flaky"
       ? colors.statusWarning
@@ -29,6 +30,19 @@ export function RunSummary({
         : run.status[0].toUpperCase() + run.status.slice(1);
   return (
     <View style={{ gap: 12 }}>
+      {(idle || run.status === "disconnected" || run.status === "interrupted") && (
+        <View style={{ gap: 4 }}>
+          <Text style={{ color: colors.statusWarning, fontSize: 12, fontWeight: "600" }}>
+            {idle ? `Possible stall · no progress for ${duration(idle)}`
+              : run.status === "disconnected" ? "Tap disconnected · showing last known results"
+              : "Run interrupted · showing last known results"}
+          </Text>
+          <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>
+            {[run.activeSpec || batch?.file, run.activity?.current].filter(Boolean).join(" › ")}
+            {run.activity?.last && `\nLast completed · ${run.activity.last}`}
+          </Text>
+        </View>
+      )}
       {batch && plan && (
         <View style={{ gap: 4 }}>
           <Text style={{ color: colors.foreground, fontWeight: "600", fontSize: 13 }}>

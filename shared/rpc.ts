@@ -51,6 +51,11 @@ export const runSchema = z.object({
   mode: z.string(),
   startedAt: z.string().nullable(),
   updatedAt: z.string(),
+  disconnectedAt: z.number().optional(),
+  activity: z.object({
+    current: z.string().optional(),
+    last: z.string().optional(),
+  }).optional(),
   endedAt: z.string().optional(),
   browser: z.string(),
   cypressVersion: z.string().optional(),

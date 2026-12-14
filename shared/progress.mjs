@@ -29,3 +29,30 @@ export function batchProgress(run) {
     incomplete: !active && !batch.outcome,
   };
 }
+
+export function inactivity(run, now) {
+  if (!["starting", "running"].includes(run.status) || run.batch?.outcome)
+    return null;
+  const elapsed = now - Date.parse(run.updatedAt);
+  return elapsed >= 180_000 ? elapsed : null;
+}
+
+// Tap timestamps each poll, including polls with no test activity.
+export function observeProgress(run, previous) {
+  const current = run.tests.find(test => ["running", "interrupted"].includes(test.status));
+  const last = run.tests.findLast(test =>
+    ["passed", "failed", "skipped"].includes(test.status));
+  const activity = {
+    current: current?.titlePath.join(" › "),
+    last: last?.titlePath.join(" › "),
+  };
+  if (run.source === "interactive" && previous && previous.id === run.id &&
+      run.status === previous.status && run.activeSpec === previous.activeSpec &&
+      run.tests.length === previous.tests.length &&
+      run.tests.every((test, i) => test.id === previous.tests[i].id &&
+        test.status === previous.tests[i].status && test.retry === previous.tests[i].retry) &&
+      run.passed === previous.passed && run.failed === previous.failed) {
+    run.updatedAt = previous.updatedAt;
+  }
+  run.activity = activity;
+}

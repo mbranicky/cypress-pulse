@@ -33,7 +33,7 @@ export function summarizeSpecs(run) {
     const item = group(test.file);
     item.observed++;
     const state =
-      live && run.source === "interactive" && test.status === "pending"
+      (live || run.status === "disconnected") && run.source === "interactive" && test.status === "pending"
         ? "queued"
         : test.status;
     if (
