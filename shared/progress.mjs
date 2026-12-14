@@ -56,3 +56,14 @@ export function observeProgress(run, previous) {
   }
   run.activity = activity;
 }
+
+export function remainingTime(run, now) {
+  if (!run.batch || run.status !== "running" || run.batch.outcome || inactivity(run, now))
+    return null;
+  if (!run.estimate) return "Estimate unavailable";
+  const elapsed = Math.max(0, now - Date.parse(run.startedAt));
+  const current = run.estimate.current - elapsed;
+  if (!(current > 0)) return "Estimate unavailable";
+  const minutes = Math.ceil((current + run.estimate.remaining) / 60000);
+  return minutes === 1 ? "About a minute left" : `About ${minutes} min left`;
+}

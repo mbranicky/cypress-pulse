@@ -64,3 +64,32 @@ export function suiteProgress(batch, records) {
     failed: batch.failed - Number(batch.previous === "failed") + (failed ? 1 : 0),
   };
 }
+
+// Only finished single-suite runs provide comparable wall-clock samples.
+export function estimateBatch(run, pending, history) {
+  const samples = new Map();
+  for (const prior of history) {
+    if (!prior.batch?.outcome || prior.projectRoot !== run.projectRoot ||
+        prior.browser !== run.browser || prior.mode !== run.mode ||
+        prior.testingType !== run.testingType || prior.cypressVersion !== run.cypressVersion ||
+        !["passed", "failed"].includes(prior.status) || prior.id === run.id) continue;
+    const duration = Date.parse(prior.endedAt) - Date.parse(prior.startedAt);
+    if (!(duration > 0)) continue;
+    const file = prior.batch.file;
+    const values = samples.get(file) || [];
+    values.push(duration);
+    samples.set(file, values);
+  }
+  let remaining = 0;
+  let current = 0;
+  for (const file of pending) {
+    const values = samples.get(file);
+    if (!values?.length) return undefined;
+    values.sort((a, b) => a - b);
+    const middle = Math.floor(values.length / 2);
+    const median = (values[middle] + values[values.length - 1 - middle]) / 2;
+    if (file === run.batch.file) current = median;
+    else remaining += median;
+  }
+  return current ? { current, remaining } : undefined;
+}

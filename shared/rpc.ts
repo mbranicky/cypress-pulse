@@ -62,6 +62,7 @@ export const runSchema = z.object({
   testingType: z.string().optional(),
   activeSpec: z.string(),
   totalSpecs: z.number().nullable(),
+  estimate: z.object({ current: z.number(), remaining: z.number() }).optional(),
   batch: z.object({
     id: z.string(),
     file: z.string(),

@@ -139,6 +139,8 @@ node "$pulse" run --project . --batch "$batch" --suite 2 -- --browser chrome
 
 Pass the selected files in order as unique literal paths, without globs or comma lists. Suite numbers start at 1. Wait for each command to finish before launching another. Reuse the same ID and position to retry a suite. A completed retry replaces that suite’s previous outcome. Failed assertions count as completed, while unfinished suites remain outstanding. Each run keeps its own progress snapshot. Plans and results stay in the helper’s state directory. Interactive Tap sessions and parallel launches do not share this progress.
 
+During sequential execution, the dashboard estimates remaining time using median durations from retained, completed planned runs of each outstanding file in the same project, browser, Cypress version, testing type and mode. Estimates include time spent on retries. Missing samples or an overrun make the estimate unavailable. Pauses between launches are excluded.
+
 After three minutes without new test activity, the dashboard flags a possible stall. Long tests can trigger this advisory. It clears when progress resumes and never stops or restarts Cypress. A disconnected Tap session shows its last observed results separately.
 
 Check a project:

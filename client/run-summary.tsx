@@ -1,5 +1,5 @@
 import { Text, View } from "react-native";
-import { batchProgress, inactivity, testProgress } from "../shared/progress.mjs";
+import { batchProgress, inactivity, remainingTime, testProgress } from "../shared/progress.mjs";
 import type { PulseRun } from "../shared/rpc";
 import { basename, duration, tone, StatusIcon, live, type Colors } from "./ui";
 
@@ -16,6 +16,7 @@ export function RunSummary({
   const batch = run.batch;
   const plan = batchProgress(run);
   const idle = inactivity(run, now);
+  const estimate = remainingTime(run, now);
   const segmentColor = (status: string) =>
     status === "flaky"
       ? colors.statusWarning
@@ -52,6 +53,7 @@ export function RunSummary({
             {plan.counts}
             {batch.failed > 0 && <Text style={{ color: colors.statusDanger }}> · {batch.failed} failed</Text>}
             {plan.incomplete && " · Incomplete attempt"}
+            {estimate && ` · ${estimate}`}
           </Text>
         </View>
       )}

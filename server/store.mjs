@@ -3,7 +3,7 @@ import { join, relative, isAbsolute, basename } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { stateRoot } from "./environment.mjs";
-import { suiteProgress } from "./batch.mjs";
+import { estimateBatch, suiteProgress } from "./batch.mjs";
 
 const MAX_FILE_BYTES = 32 * 1024 * 1024;
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -356,5 +356,26 @@ export async function listBatchRuns(root = stateRoot(), workspaceDirectory, onNo
       }
     }),
   );
-  return runs.filter(Boolean).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  const history = runs.filter(Boolean).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  for (const run of history) {
+    const batch = run.batch;
+    if (!batch || run.status !== "running" || batch.outcome || !run.browser ||
+        !/^[a-f0-9-]{36}$/.test(batch.id)) continue;
+    if (history.some(other => other !== run && other.batch?.id === batch.id &&
+        ["running", "starting"].includes(other.status))) continue;
+    try {
+      const directory = join(root, "batches", batch.id);
+      const plan = await json(join(directory, "plan.json"));
+      if (plan.project !== run.projectRoot || plan.workspace !== run.workspaceRoot ||
+          plan.files[batch.position - 1] !== batch.file) continue;
+      const done = new Set((await readdir(directory))
+        .filter(name => /^\d+\.(passed|failed)$/.test(name))
+        .map(name => Number(name.split(".")[0])));
+      const pending = plan.files.filter((file, i) => file === batch.file || !done.has(i + 1));
+      run.estimate = estimateBatch(run, pending, history);
+    } catch {
+      // Missing plan history must not hide a run or suggest a false ETA.
+    }
+  }
+  return history;
 }
