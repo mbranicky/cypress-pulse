@@ -32,6 +32,7 @@ export function compareRuns(run, baseline) {
     if (ambiguous) label = "Ambiguous title";
     else if (!before) label = "Current only";
     else if (!now) label = "Baseline only";
+    else if (now.status === "running") label = "Running";
     else if (!executed(now) || !executed(before)) label = "Not executed in both";
     else if (now.status === "failed")
       label = before.status === "failed" ? "Still failing" : "New failure";

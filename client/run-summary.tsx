@@ -30,7 +30,7 @@ export function RunSummary({
         ? `Running · ${run.failed} failed`
         : run.status[0].toUpperCase() + run.status.slice(1);
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 8 }}>
       {(idle || run.status === "disconnected" || run.status === "interrupted") && (
         <View style={{ gap: 4 }}>
           <Text style={{ color: colors.statusWarning, fontSize: 12, fontWeight: "600" }}>
@@ -197,10 +197,10 @@ export function RunSummary({
       ) : null}
       {!batch && run.totalSpecs !== null ? (
         <Text style={{ color: colors.foregroundMuted, fontSize: 11 }}>
-          {run.completedSpecs} / {run.totalSpecs} specs completed in this run
+          {run.completedSpecs} / {run.totalSpecs} {run.totalSpecs === 1 ? "spec" : "specs"} completed in this run
         </Text>
       ) : null}
-      {!batch && run.source === "batch" && (run.totalSpecs ?? 0) <= 1 && (
+      {!batch && !run.rerunOf && run.source === "batch" && (run.totalSpecs ?? 0) <= 1 && (
         <Text style={{ color: colors.foregroundMuted, fontSize: 11 }}>Batch total unknown</Text>
       )}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>

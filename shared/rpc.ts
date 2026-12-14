@@ -137,7 +137,7 @@ export const comparison = defineRpc({
 export const rerunFailures = defineRpc({
   name: "failures.rerun",
   input: workspace.extend({ runId: z.string(), confirm: z.string().optional() }),
-  output: z.object({ preview: z.string(), launched: z.boolean() }),
+  output: z.object({ preview: z.string(), launched: z.boolean(), runId: z.string().optional() }),
 });
 export const failureReport = defineRpc({
   name: "failures.read",

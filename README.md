@@ -17,7 +17,7 @@ Standalone plugin, inspired by [Playwright Pulse](https://github.com/stevecastan
   <img src="assets/failure.png" width="360" alt="Completed demo run with a focused failure message and test results">
 </p>
 
-These are real Paseo desktop captures of an isolated example storefront. One assertion deliberately fails and another passes on retry to demonstrate failure and flaky reporting. Captures are cropped to the plugin panel or preview dialog.
+These screenshots show an isolated Paseo workspace. One assertion deliberately fails and another passes on retry. The running view replays those Cypress events with sample timings to illustrate the batch estimate. Captures are cropped to the plugin panel or preview dialog.
 
 <details>
 <summary>Light theme example</summary>

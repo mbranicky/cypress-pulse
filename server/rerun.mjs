@@ -55,15 +55,16 @@ export async function replay(run, helper, confirm) {
       "--spec", files.join(",")], { cwd: project, env, stdio: ["ignore", "ignore", "pipe"] });
     child.once("close", () => launching.delete(run.id));
     await once(child, "spawn");
-    await new Promise((accept, reject) => {
+    const runId = await new Promise((accept, reject) => {
       let output = "";
       child.stderr.on("data", chunk => {
         output = (output + chunk).slice(-1024);
-        if (output.includes("Cypress Pulse run ")) accept();
+        const match = output.match(/Cypress Pulse run ([a-f0-9-]{36})/);
+        if (match) accept(match[1]);
       });
       child.once("close", () => reject(new Error("Cypress helper failed before starting. Check the project and configuration.")));
     });
-    return { preview, launched: true };
+    return { preview, launched: true, runId };
   } catch (error) {
     launching.delete(run.id);
     throw error;

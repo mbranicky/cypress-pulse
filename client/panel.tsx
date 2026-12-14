@@ -84,11 +84,13 @@ export function PulsePanel({
   const baselines = (data?.runs || []).filter(item => item.projectRoot === run?.projectRoot &&
     item.id !== run?.id && item.startedAt && item.startedAt < (run?.startedAt || "") &&
     item.passed + item.failed > 0).sort((a, b) =>
+      Number(b.id === run?.rerunOf) - Number(a.id === run?.rerunOf) ||
       Number(b.browser === run?.browser) - Number(a.browser === run?.browser) ||
       (b.startedAt || "").localeCompare(a.startedAt || ""));
   const compare = useRpc(comparison);
   const diff = useQuery({
-    queryKey: ["pulse-compare", host.id, workspaceId, run?.id, detail?.compare],
+    // The final dashboard refresh can stop polling before the next comparison tick.
+    queryKey: ["pulse-compare", host.id, workspaceId, run?.id, run?.status, detail?.compare],
     enabled: Boolean(run && detail?.compare),
     queryFn: () => compare({ workspaceId, runId: run!.id, baselineId: detail!.compare! }),
     refetchInterval: run && live(run) ? 3000 : false,
@@ -221,7 +223,7 @@ export function PulsePanel({
         </Pressable>
       </View>
       <ScrollView
-        contentContainerStyle={{ padding: layout.compact ? 12 : 16, gap: 20 }}
+        contentContainerStyle={{ padding: layout.compact ? 12 : 16, gap: 12 }}
       >
         <AgentSetup colors={colors} hostId={host.id} expanded={setup} />
         {history && data ? (
@@ -235,6 +237,13 @@ export function PulsePanel({
             >
               RECENT RUNS
             </Text>
+            {selected && <Action label="Follow latest run" colors={colors}
+              onPress={() => {
+                setSelected(undefined);
+                setHistory(false);
+                setSearch("");
+                setFilter("all");
+              }} />}
             {data.runs.map((item) => (
               <Pressable
                 key={item.id}
@@ -269,10 +278,10 @@ export function PulsePanel({
                     numberOfLines={1}
                     style={{ color: colors.foreground, fontSize: 12 }}
                   >
-                    {basename(item.projectRoot)}
+                    {item.batch ? `${item.batch.position}/${item.batch.total} · ${basename(item.batch.file)}` : basename(item.projectRoot)}
                   </Text>
                   <Text style={{ color: colors.foregroundMuted, fontSize: 10 }}>
-                    {item.mode} · {item.status}
+                    {item.mode} · {item.status}{item.rerunOf ? " · rerun" : ""}
                   </Text>
                 </View>
                 <Text
@@ -377,10 +386,11 @@ export function PulsePanel({
         {run ? (
           <>
             <RunSummary run={run} colors={colors} now={now} />
-            <View style={{ alignSelf: "flex-start" }}>
-              {run.rerunOf && <Text style={{ color: colors.foregroundMuted }}>Rerun of {run.rerunOf}</Text>}
+            <View style={{ gap: 2 }}>
+            {run.rerunOf && <Text style={{ color: colors.foregroundMuted, fontSize: 11 }}>Rerun of {run.rerunOf.slice(-6)}</Text>}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center" }}>
               {run.status === "failed" && (
-                <Action label="Rerun failed suites" colors={colors} disabled={busy} onPress={async () => {
+                <Action icon="RotateCw" label="Rerun failed suites" colors={colors} disabled={busy} onPress={async () => {
                   setBusy(true);
                   try {
                     const { preview } = await rerun({ workspaceId, runId: run.id });
@@ -390,9 +400,23 @@ export function PulsePanel({
                   } finally { setBusy(false); }
                 }} />
               )}
-              <Action label="Compare runs" colors={colors} onPress={() =>
+              <Action icon="GitCompare" label="Compare runs" colors={colors} onPress={() =>
                 setDetail({ title: "Compare runs", wide: true, compare: baselines[0]?.id,
                   text: "No earlier run with retained test results for this project." })} />
+            {run.failed > 0 || run.resultCounts?.failed || run.errors.length > 0 ||
+            ["interrupted", "error", "failed"].includes(run.status) ? (
+                <Action
+                  label="Copy failure report"
+                  icon="Copy"
+                  colors={colors}
+                  onPress={() => {
+                    void readFailures({ workspaceId, runId: run.id })
+                      .then(({ text }) => copyText(text))
+                      .then(() => toast.show("Run failure report copied"))
+                      .catch(() => toast.error("Could not copy the report. Refresh the run and try again."));
+                  }}
+                />
+            ) : null}
             </View>
             {run.attention?.length ? (
               <View style={{ gap: 4 }}>
@@ -404,7 +428,7 @@ export function PulsePanel({
                     onPress={() => setAttentionRun(attentionRun === run.id ? undefined : run.id)}
                   />
                   {run.attention[0].first && (
-                    <Action label="First result" colors={colors} onPress={() => {
+                    <Action label="Open first result" colors={colors} onPress={() => {
                       const test = run.attention![0].first!;
                       setDetail({ title: test.title, wide: true,
                         inspection: { runId: run.id, test, view: "details", live: live(run) } });
@@ -436,25 +460,11 @@ export function PulsePanel({
               <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>
                 {run.errors.length || run.failed || ["failed", "error", "interrupted", "disconnected"].includes(run.status)
                   ? "Incomplete results · suite details unavailable"
+                  : run.batch?.failed ? "No issues in this suite · see earlier failures in Recent runs"
                   : live(run) ? "Nothing needs attention so far" : "Nothing needs attention"}
               </Text>
             )}
-            {run.failed > 0 || run.resultCounts?.failed || run.errors.length > 0 ||
-            ["interrupted", "error", "failed"].includes(run.status) ? (
-              <View style={{ alignSelf: "flex-start" }}>
-                <Action
-                  label="Copy failure report"
-                  icon="Copy"
-                  colors={colors}
-                  onPress={() => {
-                    void readFailures({ workspaceId, runId: run.id })
-                      .then(({ text }) => copyText(text))
-                      .then(() => toast.show("Run failure report copied"))
-                      .catch(() => toast.error("Could not copy the report. Refresh the run and try again."));
-                  }}
-                />
-              </View>
-            ) : null}
+            </View>
             <Divider colors={colors} />
             {run.errors.length ? (
               <View style={{ gap: 8 }}>
@@ -679,9 +689,10 @@ export function PulsePanel({
               onPress={async () => {
                 setBusy(true);
                 try {
-                  await rerun({ workspaceId, runId: detail.rerunId!, confirm: detail.text! });
+                  const launched = await rerun({ workspaceId, runId: detail.rerunId!, confirm: detail.text! });
                   setDetail(null);
-                  setSelected(undefined);
+                  setSelected(launched.runId);
+                  void query.refetch();
                   setSearch("");
                   setFilter("all");
                   toast.show("Rerun started");
@@ -695,7 +706,7 @@ export function PulsePanel({
             <ScrollView horizontal>
               {baselines.map(item => (
                 <Action key={item.id} colors={colors} selected={item.id === detail.compare}
-                  label={`${item.startedAt} · ${item.browser} · ${item.id.slice(-6)}`}
+                  label={`${item.id === run.rerunOf ? "Original · " : ""}${new Date(item.startedAt!).toLocaleString()} · ${item.browser} · ${item.id.slice(-6)}`}
                   onPress={() => setDetail({ ...detail, compare: item.id })} />
               ))}
             </ScrollView>

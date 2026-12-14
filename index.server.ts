@@ -98,7 +98,7 @@ export default function contribute(server: PluginServerContext) {
     if (!current?.tests.length || !baseline?.tests.length)
       throw new Error("Test details unavailable for this comparison.");
     const scope = [current, baseline].map(r =>
-      [r.mode, r.browser, r.status, new Set(r.tests.map(t => t.file)).size + " files"].join(" · "));
+      [r.mode, r.browser, r.status, new Set(r.tests.map(t => t.file)).size === 1 ? "1 file" : new Set(r.tests.map(t => t.file)).size + " files"].join(" · "));
     return {
       rows: compareRuns(current, baseline),
       provisional: [current, baseline].some(r => !["passed", "failed"].includes(r.status)),

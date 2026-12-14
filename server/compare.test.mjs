@@ -2,6 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { compareRuns } from "./compare.mjs";
 
+test("a running test is distinct from a skip and disappears after an unchanged pass", () => {
+  const run = (id, status) => ({ id, projectRoot: "/project",
+    tests: [{ file: "a.cy.js", titlePath: ["checkout"], status }] });
+  const baseline = run("before", "passed");
+  assert.equal(compareRuns(run("now", "running"), baseline)[0].label, "Running");
+  assert.deepEqual(compareRuns(run("now", "passed"), baseline), []);
+});
+
 test("comparison does not call absent, ambiguous or skipped failures fixed", () => {
   const make = (id, statuses) => ({ projectRoot: "/project", id,
     tests: statuses.map((status, i) => ({ file: id === "old" ? "/project/a" : "a",
