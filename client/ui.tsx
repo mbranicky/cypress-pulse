@@ -56,6 +56,7 @@ export function StatusIcon({
 }
 export function Action({
   label,
+  count,
   icon,
   onPress,
   colors,
@@ -64,6 +65,7 @@ export function Action({
   selected = false,
 }: {
   label: string;
+  count?: number;
   icon?: string;
   onPress(): void;
   colors: Colors;
@@ -74,7 +76,7 @@ export function Action({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={count === undefined ? label : `${label}, ${count}`}
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
       onPress={(event) => {
@@ -88,7 +90,7 @@ export function Action({
         alignItems: "center",
         justifyContent: "center",
         gap: 6,
-        paddingHorizontal: icon ? 8 : 10,
+        paddingHorizontal: count !== undefined ? 5 : icon ? 8 : 10,
         borderRadius: 6,
         backgroundColor: primary
           ? colors.accent
@@ -114,6 +116,25 @@ export function Action({
       >
         {label}
       </Text>
+      {count !== undefined && (
+        <Text
+          style={{
+            minWidth: 18,
+            paddingHorizontal: 4,
+            lineHeight: 18,
+            borderRadius: 9,
+            overflow: "hidden",
+            textAlign: "center",
+            fontSize: 11,
+            fontWeight: "600",
+            fontVariant: ["tabular-nums"],
+            color: colors.foreground,
+            backgroundColor: selected ? colors.surface0 : colors.surface2,
+          }}
+        >
+          {count}
+        </Text>
+      )}
     </Pressable>
   );
 }

@@ -71,6 +71,11 @@ export const runSchema = z.object({
   specs: z.array(specSchema).default([]),
   errors: z.array(z.string()),
   truncated: z.boolean().optional(),
+  resultCounts: z.object({
+    failed: z.number(),
+    flaky: z.number(),
+    skipped: z.number(),
+  }).optional(),
   artifacts: z
     .array(
       z.object({

@@ -8,7 +8,7 @@ import { listBatchRuns } from "./store.mjs";
 import { TapCollector, flattenReport } from "./tap.mjs";
 import { runSchema, type PulseRun } from "../shared/rpc";
 
-import { matchesTest } from "../shared/search.mjs";
+import { matchesTest, resultCounts } from "../shared/search.mjs";
 import { specKey } from "../shared/specs.mjs";
 import { summarizeSpecs } from "../shared/specs.mjs";
 import { readSpecSource } from "./source.mjs";
@@ -86,6 +86,7 @@ export function trimRuns(
         : [];
     return {
       ...run,
+      resultCounts: run.id === selectedId ? resultCounts(run.tests, queued) : undefined,
       specs:
         run.id === selectedId
           ? summarizeSpecs(run).filter(

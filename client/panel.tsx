@@ -421,18 +421,21 @@ export function PulsePanel({
                     />
                     <Action
                       label="Failed"
+                      count={run.resultCounts?.failed}
                       colors={colors}
                       selected={filter === "failed"}
                       onPress={() => setFilter("failed")}
                     />
                     <Action
                       label="Flaky"
+                      count={run.resultCounts?.flaky}
                       colors={colors}
                       selected={filter === "flaky"}
                       onPress={() => setFilter("flaky")}
                     />
                     <Action
                       label="Skipped / Disabled"
+                      count={run.resultCounts?.skipped}
                       colors={colors}
                       selected={filter === "skipped"}
                       onPress={() => setFilter("skipped")}
