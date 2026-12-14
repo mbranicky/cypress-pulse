@@ -7,6 +7,7 @@ import {
   testInspection,
   dashboard,
   failureReport,
+  comparison,
   briefs,
   interactiveReport,
   screenshot,
@@ -25,6 +26,7 @@ import {
   sourcePreview,
 } from "./server/handlers";
 import { installHelper, findPluginDirectory } from "./server/runtime";
+import { compareRuns } from "./server/compare.mjs";
 import { failureReport as formatFailures } from "./server/failure-report.mjs";
 import {
   skillStatus as readSkillStatus,
@@ -81,6 +83,20 @@ export default function contribute(server: PluginServerContext) {
       selectedId,
       notices: [...notices, ...(helperError ? [helperError] : [])],
       helper,
+    };
+  });
+  server.handle(comparison, async (input, { paseo }) => {
+    const { runs } = await collect(await workspaceDirectory(paseo, input.workspaceId));
+    const current = runs.find(r => r.id === input.runId);
+    const baseline = runs.find(r => r.id === input.baselineId);
+    if (!current?.tests.length || !baseline?.tests.length)
+      throw new Error("Test details unavailable for this comparison.");
+    const scope = [current, baseline].map(r =>
+      [r.mode, r.browser, r.status, new Set(r.tests.map(t => t.file)).size + " files"].join(" · "));
+    return {
+      rows: compareRuns(current, baseline),
+      provisional: [current, baseline].some(r => !["passed", "failed"].includes(r.status)),
+      scope: scope.join(" vs "),
     };
   });
   server.handle(failureReport, async (input, { paseo }) => {

@@ -14,7 +14,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import type { PulseTest } from "../shared/rpc";
 import { TestInspection } from "./test-inspection";
-import { dashboard, failureReport, interactiveReport, specSource } from "../shared/rpc";
+import { comparison, dashboard, failureReport, interactiveReport, specSource } from "../shared/rpc";
 import { Action, Divider, basename, live, tone, StatusIcon } from "./ui";
 import { AgentSetup } from "./setup";
 import { RunSummary } from "./run-summary";
@@ -55,6 +55,7 @@ export function PulsePanel({
       live: boolean;
     };
     text?: string;
+    compare?: string;
     gallery?: {
       runId: string;
       testId: string;
@@ -78,6 +79,19 @@ export function PulsePanel({
   }, []);
   const data = query.data;
   const run = data?.runs.find((item) => item.id === data.selectedId);
+  const baselines = (data?.runs || []).filter(item => item.projectRoot === run?.projectRoot &&
+    item.id !== run?.id && item.startedAt && item.startedAt < (run?.startedAt || "") &&
+    item.passed + item.failed > 0).sort((a, b) =>
+      Number(b.browser === run?.browser) - Number(a.browser === run?.browser) ||
+      (b.startedAt || "").localeCompare(a.startedAt || ""));
+  const compare = useRpc(comparison);
+  const diff = useQuery({
+    queryKey: ["pulse-compare", host.id, workspaceId, run?.id, detail?.compare],
+    enabled: Boolean(run && detail?.compare),
+    queryFn: () => compare({ workspaceId, runId: run!.id, baselineId: detail!.compare! }),
+    refetchInterval: run && live(run) ? 3000 : false,
+    retry: false,
+  });
   async function showScreenshot(testId: string, index: number, title: string) {
     if (!run) return;
     const attachments =
@@ -361,6 +375,11 @@ export function PulsePanel({
         {run ? (
           <>
             <RunSummary run={run} colors={colors} now={now} />
+            <View style={{ alignSelf: "flex-start" }}>
+              <Action label="Compare runs" colors={colors} onPress={() =>
+                setDetail({ title: "Compare runs", wide: true, compare: baselines[0]?.id,
+                  text: "No earlier run with retained test results for this project." })} />
+            </View>
             {run.attention?.length ? (
               <View style={{ gap: 4 }}>
                 <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
@@ -639,7 +658,42 @@ export function PulsePanel({
         colors={colors}
         close={() => setDetail(null)}
       >
-        {detail?.inspection ? (
+        {detail?.compare && run ? (
+          <ScrollView contentContainerStyle={{ gap: 10 }}>
+            <Text style={{ color: colors.foreground }}>Choose baseline</Text>
+            <ScrollView horizontal>
+              {baselines.map(item => (
+                <Action key={item.id} colors={colors} selected={item.id === detail.compare}
+                  label={`${item.startedAt} · ${item.browser} · ${item.id.slice(-6)}`}
+                  onPress={() => setDetail({ ...detail, compare: item.id })} />
+              ))}
+            </ScrollView>
+            <Text style={{ color: colors.foregroundMuted }}>
+              {diff.error?.message || diff.data?.scope || "Comparing results…"}
+            </Text>
+            {diff.data?.provisional && <Text style={{ color: colors.statusWarning }}>
+              Provisional comparison · execution incomplete
+            </Text>}
+            {diff.data?.rows.length === 0 && <Text style={{ color: colors.foreground }}>No differences found.</Text>}
+            {diff.data?.rows.map((row, i) => (
+              <View key={i} style={{ gap: 4 }}>
+                <Divider colors={colors} />
+                <Text style={{ color: colors.foreground }}>{row.label} · {row.title}</Text>
+                <Text style={{ color: colors.foregroundMuted }}>{row.file}</Text>
+                <View style={{ flexDirection: "row" }}>
+                  {(["current", "baseline"] as const).map(side => {
+                    const test = row[side];
+                    if (!test) return null;
+                    const runId = side === "current" ? run.id : detail.compare!;
+                    return <Action key={side} colors={colors} label={side === "current" ? "Current" : "Baseline"}
+                      onPress={() => setDetail({ title: test.title, wide: true,
+                        inspection: { runId, test, view: "details", live: side === "current" && live(run) } })} />;
+                  })}
+                </View>
+              </View>
+            ))}
+          </ScrollView>
+        ) : detail?.inspection ? (
           <TestInspection
             key={`${detail.inspection.runId}:${detail.inspection.test.id}:${detail.inspection.view}`}
             workspaceId={workspaceId}

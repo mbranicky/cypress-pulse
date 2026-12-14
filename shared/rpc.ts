@@ -112,6 +112,19 @@ export const runSchema = z.object({
 export type PulseRun = z.infer<typeof runSchema>;
 export type PulseTest = z.infer<typeof testSchema>;
 const workspace = z.object({ workspaceId: z.string().min(1) });
+const comparisonLink = testSchema.pick({ id: true, retry: true, title: true });
+export const comparison = defineRpc({
+  name: "runs.compare",
+  input: workspace.extend({ runId: z.string(), baselineId: z.string() }),
+  output: z.object({
+    rows: z.array(z.object({
+      label: z.string(), file: z.string(), title: z.string(),
+      current: comparisonLink.optional(), baseline: comparisonLink.optional(),
+    })),
+    provisional: z.boolean(),
+    scope: z.string(),
+  }),
+});
 export const failureReport = defineRpc({
   name: "failures.read",
   input: workspace.extend({ runId: z.string().min(1) }),
