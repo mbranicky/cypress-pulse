@@ -89,6 +89,11 @@ export const runSchema = z.object({
 export type PulseRun = z.infer<typeof runSchema>;
 export type PulseTest = z.infer<typeof testSchema>;
 const workspace = z.object({ workspaceId: z.string().min(1) });
+export const failureReport = defineRpc({
+  name: "failures.read",
+  input: workspace.extend({ runId: z.string().min(1) }),
+  output: z.object({ text: z.string() }),
+});
 export const dashboard = defineRpc({
   name: "dashboard.read",
   input: workspace.extend({

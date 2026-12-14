@@ -4,6 +4,7 @@ import {
   ScrollView,
   Icon,
   copyText,
+  useToast,
   TextInput,
 } from "@getpaseo/plugin/client/react-native";
 import {
@@ -13,7 +14,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import type { PulseTest } from "../shared/rpc";
 import { TestInspection } from "./test-inspection";
-import { dashboard, interactiveReport, specSource } from "../shared/rpc";
+import { dashboard, failureReport, interactiveReport, specSource } from "../shared/rpc";
 import { Action, Divider, basename, live, tone, StatusIcon } from "./ui";
 import { AgentSetup } from "./setup";
 import { RunSummary } from "./run-summary";
@@ -32,6 +33,8 @@ export function PulsePanel({
 }: PluginWorkspacePanelProps & { onSettings(): void }) {
   const colors = theme.colors;
   const read = useRpc(dashboard);
+  const readFailures = useRpc(failureReport);
+  const toast = useToast();
   const report = useRpc(interactiveReport);
   const readSource = useRpc(specSource);
   const [selected, setSelected] = useState<string>();
@@ -357,6 +360,22 @@ export function PulsePanel({
         {run ? (
           <>
             <RunSummary run={run} colors={colors} now={now} />
+            {run.failed > 0 || run.resultCounts?.failed || run.errors.length > 0 ||
+            ["interrupted", "error", "failed"].includes(run.status) ? (
+              <View style={{ alignSelf: "flex-start" }}>
+                <Action
+                  label="Copy failure report"
+                  icon="Copy"
+                  colors={colors}
+                  onPress={() => {
+                    void readFailures({ workspaceId, runId: run.id })
+                      .then(({ text }) => copyText(text))
+                      .then(() => toast.show("Run failure report copied"))
+                      .catch(() => toast.error("Could not copy the report. Refresh the run and try again."));
+                  }}
+                />
+              </View>
+            ) : null}
             <Divider colors={colors} />
             {run.errors.length ? (
               <View style={{ gap: 8 }}>

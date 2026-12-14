@@ -6,6 +6,7 @@ import type { PluginServerContext } from "@getpaseo/plugin/server";
 import {
   testInspection,
   dashboard,
+  failureReport,
   briefs,
   interactiveReport,
   screenshot,
@@ -24,6 +25,7 @@ import {
   sourcePreview,
 } from "./server/handlers";
 import { installHelper, findPluginDirectory } from "./server/runtime";
+import { failureReport as formatFailures } from "./server/failure-report.mjs";
 import {
   skillStatus as readSkillStatus,
   installSkill as linkSkill,
@@ -80,6 +82,12 @@ export default function contribute(server: PluginServerContext) {
       notices: [...notices, ...(helperError ? [helperError] : [])],
       helper,
     };
+  });
+  server.handle(failureReport, async (input, { paseo }) => {
+    const { runs } = await collect(await workspaceDirectory(paseo, input.workspaceId));
+    const run = runs.find((item) => item.id === input.runId);
+    if (!run) throw new Error("The selected run is no longer available.");
+    return { text: formatFailures(run) };
   });
   server.handle(briefs, async (input, { paseo }) => {
     const workspaces: Record<
