@@ -14,8 +14,7 @@ verification on those platforms.
 
 Interactive command logs require the original live Chromium-family session;
 batch command logs and arbitrary browser-console capture are unavailable.
-Screenshots and videos retain the documented preview limits. No stop/rerun
-controls are included in this release.
+Screenshots and videos retain the documented preview limits. Check the failed-suite preview, confirmation and linked helper run in an isolated workspace.
 
 Support only the current and immediately previous Paseo release lines. For Paseo
 0.x, a release line is the minor version (currently 0.20.x and 0.21.x). When

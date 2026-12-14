@@ -36,6 +36,7 @@ export function parseArgs(argv) {
         "--cypress-cli",
         "--state-dir",
         "--run-id",
+        "--rerun-of",
         "--batch",
         "--suite",
         "--screenshot-scale",
@@ -186,7 +187,24 @@ export async function main(argv = process.argv.slice(2)) {
   const directory = join(state, "runs", id);
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   const wrapper = writeWrapper(directory, config);
+  // Never retain raw command arguments or environment values for replay.
+  const replayArgs = [...args];
+  takeOption(replayArgs, ["--spec", "-s"]);
+  const browser = takeOption(replayArgs, ["--browser", "-b"]);
+  const replayable = !override && !reporterOptions && !options["cypress-cli"] &&
+    (!browser || ["chrome", "electron", "chromium", "edge", "firefox"].includes(browser)) &&
+    replayArgs.every(arg => ["--headed", "--headless", "--e2e"].includes(arg)) &&
+    !Object.keys(process.env).some(key => /^CYPRESS_/i.test(key) &&
+      !/^CYPRESS_(PULSE_|CACHE_FOLDER$|INSTALL_BINARY$)/i.test(key));
   const manifest = {
+    rerunOf: options["rerun-of"],
+    replay: replayable ? {
+      browser: browser || "electron",
+      scale: scale ? Number(scale) : null,
+      video: preferences.video || "project",
+      videoCompression: preferences.videoCompression || "project",
+      screenshotOnRunFailure: preferences.screenshotOnRunFailure || "project",
+    } : undefined,
     batch,
     v: 1,
     id,

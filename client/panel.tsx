@@ -14,7 +14,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import type { PulseTest } from "../shared/rpc";
 import { TestInspection } from "./test-inspection";
-import { comparison, dashboard, failureReport, interactiveReport, specSource } from "../shared/rpc";
+import { rerunFailures, comparison, dashboard, failureReport, interactiveReport, specSource } from "../shared/rpc";
 import { Action, Divider, basename, live, tone, StatusIcon } from "./ui";
 import { AgentSetup } from "./setup";
 import { RunSummary } from "./run-summary";
@@ -33,6 +33,7 @@ export function PulsePanel({
 }: PluginWorkspacePanelProps & { onSettings(): void }) {
   const colors = theme.colors;
   const read = useRpc(dashboard);
+  const rerun = useRpc(rerunFailures);
   const readFailures = useRpc(failureReport);
   const toast = useToast();
   const report = useRpc(interactiveReport);
@@ -56,6 +57,7 @@ export function PulsePanel({
     };
     text?: string;
     compare?: string;
+    rerunId?: string;
     gallery?: {
       runId: string;
       testId: string;
@@ -376,6 +378,18 @@ export function PulsePanel({
           <>
             <RunSummary run={run} colors={colors} now={now} />
             <View style={{ alignSelf: "flex-start" }}>
+              {run.rerunOf && <Text style={{ color: colors.foregroundMuted }}>Rerun of {run.rerunOf}</Text>}
+              {run.status === "failed" && (
+                <Action label="Rerun failed suites" colors={colors} disabled={busy} onPress={async () => {
+                  setBusy(true);
+                  try {
+                    const { preview } = await rerun({ workspaceId, runId: run.id });
+                    setDetail({ title: "Review failed suites", text: preview, rerunId: run.id });
+                  } catch (error) {
+                    setDetail({ title: "Rerun unavailable", text: String(error) });
+                  } finally { setBusy(false); }
+                }} />
+              )}
               <Action label="Compare runs" colors={colors} onPress={() =>
                 setDetail({ title: "Compare runs", wide: true, compare: baselines[0]?.id,
                   text: "No earlier run with retained test results for this project." })} />
@@ -658,7 +672,24 @@ export function PulsePanel({
         colors={colors}
         close={() => setDetail(null)}
       >
-        {detail?.compare && run ? (
+        {detail?.rerunId ? (
+          <ScrollView>
+            <Text selectable style={{ color: colors.foreground }}>{detail.text}</Text>
+            <Action label="Start rerun" primary colors={colors} disabled={busy}
+              onPress={async () => {
+                setBusy(true);
+                try {
+                  await rerun({ workspaceId, runId: detail.rerunId!, confirm: detail.text! });
+                  setDetail(null);
+                  setSelected(undefined);
+                  setSearch("");
+                  setFilter("all");
+                  toast.show("Rerun started");
+                } catch (error) { toast.error(String(error)); }
+                finally { setBusy(false); }
+              }} />
+          </ScrollView>
+        ) : detail?.compare && run ? (
           <ScrollView contentContainerStyle={{ gap: 10 }}>
             <Text style={{ color: colors.foreground }}>Choose baseline</Text>
             <ScrollView horizontal>

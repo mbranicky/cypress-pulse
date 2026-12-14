@@ -260,6 +260,8 @@ export function reduceRun(manifest, records, exit, alive = true) {
     run.status = "interrupted";
     run.endedAt = run.updatedAt;
   }
+  if (run.status === "error" && !run.errors.length && !run.tests.length)
+    run.errors.push("Cypress exited before reporting tests. Check browser availability, configuration and the launch environment.");
   if (!["starting", "running"].includes(run.status))
     for (const test of run.tests)
       if (test.status === "running") test.status = "interrupted";

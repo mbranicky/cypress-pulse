@@ -8,6 +8,7 @@ import {
   dashboard,
   failureReport,
   comparison,
+  rerunFailures,
   briefs,
   interactiveReport,
   screenshot,
@@ -26,6 +27,7 @@ import {
   sourcePreview,
 } from "./server/handlers";
 import { installHelper, findPluginDirectory } from "./server/runtime";
+import { replay } from "./server/rerun.mjs";
 import { compareRuns } from "./server/compare.mjs";
 import { failureReport as formatFailures } from "./server/failure-report.mjs";
 import {
@@ -84,6 +86,10 @@ export default function contribute(server: PluginServerContext) {
       notices: [...notices, ...(helperError ? [helperError] : [])],
       helper,
     };
+  });
+  server.handle(rerunFailures, async (input, { paseo }) => {
+    const { runs } = await collect(await workspaceDirectory(paseo, input.workspaceId));
+    return replay(runs.find(r => r.id === input.runId), helper, input.confirm);
   });
   server.handle(comparison, async (input, { paseo }) => {
     const { runs } = await collect(await workspaceDirectory(paseo, input.workspaceId));

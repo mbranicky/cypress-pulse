@@ -173,7 +173,7 @@ For interactive tests, start **cypress open** normally and choose a Chromium-fam
 
 ## Limits and local data
 
-An already running, uninstrumented batch invocation cannot be attached. Interactive monitoring currently supports Chromium-family browsers. This version observes tests; it has no stop or rerun controls.
+An already running, uninstrumented batch invocation cannot be attached. Interactive monitoring currently supports Chromium-family browsers. Use **Rerun failed suites** to preview and confirm a new helper run for failed spec files. Standard end-to-end helper runs support browser, headed mode, project config and capture settings. Custom CLI options, changed capture settings, external configuration, Cypress environment overrides and older runs may require manual reproduction. The helper uses current project files and the daemon environment. Interactive sessions remain read-only.
 
 The panel lists 30 recent runs and up to 300 test details for the selected run, with failures and running tests first. Run and file counts cover the full execution, including tests outside the detail limit. Source previews read only specs identified by the run, inside the workspace, with a 1 MiB limit; long lines can be scrolled horizontally. Screenshot previews accept PNG/JPEG files up to 8 MiB; video previews accept MP4 files up to 32 MiB. Telemetry reads have a 32 MiB limit; exceeding it produces a notice. Interactive reports are checked against the session and run identity before and after reading.
 

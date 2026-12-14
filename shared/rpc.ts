@@ -46,6 +46,15 @@ export const runSchema = z.object({
   id: z.string(),
   source: z.enum(["batch", "interactive"]),
   projectRoot: z.string(),
+  configFile: z.string().optional(),
+  rerunOf: z.string().optional(),
+  replay: z.object({
+    browser: z.enum(["electron", "chrome", "chromium", "edge", "firefox"]),
+    scale: z.union([z.literal(1), z.literal(2)]).nullable(),
+    video: z.enum(["true", "false", "project"]),
+    videoCompression: z.enum(["false", "32", "project"]),
+    screenshotOnRunFailure: z.enum(["true", "false", "project"]),
+  }).optional(),
   workspaceRoot: z.string(),
   status: z.string(),
   mode: z.string(),
@@ -124,6 +133,11 @@ export const comparison = defineRpc({
     provisional: z.boolean(),
     scope: z.string(),
   }),
+});
+export const rerunFailures = defineRpc({
+  name: "failures.rerun",
+  input: workspace.extend({ runId: z.string(), confirm: z.string().optional() }),
+  output: z.object({ preview: z.string(), launched: z.boolean() }),
 });
 export const failureReport = defineRpc({
   name: "failures.read",
