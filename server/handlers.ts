@@ -10,7 +10,7 @@ import { runSchema, type PulseRun } from "../shared/rpc";
 
 import { matchesTest, resultCounts } from "../shared/search.mjs";
 import { specKey } from "../shared/specs.mjs";
-import { summarizeSpecs } from "../shared/specs.mjs";
+import { attentionSummary, summarizeSpecs } from "../shared/specs.mjs";
 import { observeProgress } from "../shared/progress.mjs";
 import { readSpecSource } from "./source.mjs";
 
@@ -103,6 +103,7 @@ export function trimRuns(
         : [];
     return {
       ...run,
+      attention: run.id === selectedId ? attentionSummary(run) : undefined,
       resultCounts: run.id === selectedId ? resultCounts(run.tests, queued) : undefined,
       specs:
         run.id === selectedId

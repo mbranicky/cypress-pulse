@@ -42,6 +42,7 @@ export function PulsePanel({
     "all",
   );
   const [search, setSearch] = useState("");
+  const [attentionRun, setAttentionRun] = useState<string>();
   const [history, setHistory] = useState(false);
   const [setup, setSetup] = useState(false);
   const [now, setNow] = useState(Date.now());
@@ -49,7 +50,7 @@ export function PulsePanel({
     title: string;
     inspection?: {
       runId: string;
-      test: PulseTest;
+      test: Pick<PulseTest, "id" | "retry">;
       view: "details" | "logs";
       live: boolean;
     };
@@ -360,6 +361,51 @@ export function PulsePanel({
         {run ? (
           <>
             <RunSummary run={run} colors={colors} now={now} />
+            {run.attention?.length ? (
+              <View style={{ gap: 4 }}>
+                <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+                  <Action
+                    label={`Needs attention · ${run.attention.length} ${run.attention.length === 1 ? "suite" : "suites"}`}
+                    icon={attentionRun === run.id ? "ChevronDown" : "ChevronRight"}
+                    colors={colors}
+                    onPress={() => setAttentionRun(attentionRun === run.id ? undefined : run.id)}
+                  />
+                  {run.attention[0].first && (
+                    <Action label="First result" colors={colors} onPress={() => {
+                      const test = run.attention![0].first!;
+                      setDetail({ title: test.title, wide: true,
+                        inspection: { runId: run.id, test, view: "details", live: live(run) } });
+                    }} />
+                  )}
+                </View>
+                {attentionRun === run.id && run.attention.map(item => (
+                  <View key={item.file} style={{ gap: 2 }}>
+                    <Text style={{ color: colors.foreground, fontSize: 12 }}>{item.file}</Text>
+                    <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>
+                      {[item.failed && `${item.failed} failed`, item.flaky && `${item.flaky} flaky`,
+                        item.interrupted && "Interrupted"].filter(Boolean).join(" · ")}
+                    </Text>
+                    <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+                      <Action label="Show suite" colors={colors} onPress={() => {
+                        setSearch(item.file);
+                        setFilter("all");
+                        setAttentionRun(undefined);
+                      }} />
+                      {item.first && <Action label="Test details" colors={colors} onPress={() =>
+                        setDetail({ title: item.first!.title, wide: true,
+                          inspection: { runId: run.id, test: item.first!, view: "details", live: live(run) } })
+                      } />}
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>
+                {run.errors.length || run.failed || ["failed", "error", "interrupted", "disconnected"].includes(run.status)
+                  ? "Incomplete results · suite details unavailable"
+                  : live(run) ? "Nothing needs attention so far" : "Nothing needs attention"}
+              </Text>
+            )}
             {run.failed > 0 || run.resultCounts?.failed || run.errors.length > 0 ||
             ["interrupted", "error", "failed"].includes(run.status) ? (
               <View style={{ alignSelf: "flex-start" }}>

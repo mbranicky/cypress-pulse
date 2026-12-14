@@ -65,3 +65,29 @@ export function summarizeSpecs(run) {
     (a, b) => rank(a.status) - rank(b.status) || a.file.localeCompare(b.file),
   );
 }
+
+export function attentionSummary(run) {
+  const files = new Map();
+  const group = file => {
+    const key = specKey(file, run.projectRoot);
+    if (!files.has(key)) files.set(key, { file: key, failed: 0, flaky: 0, interrupted: false });
+    return files.get(key);
+  };
+  for (const test of run.tests) {
+    const failed = test.status === "failed";
+    const flaky = test.status === "passed" && test.retry > 0;
+    if (!failed && !flaky && test.status !== "interrupted") continue;
+    const item = group(test.file);
+    if (failed) item.failed++;
+    if (flaky) item.flaky++;
+    if (test.status === "interrupted") item.interrupted = true;
+    if (!item.first || (failed && item.first.status !== "failed")) {
+      const { id, title, status, retry } = test;
+      item.first = { id, title, status, retry };
+    }
+  }
+  if (run.status === "interrupted" && (run.activeSpec || run.batch?.file))
+    group(run.activeSpec || run.batch.file).interrupted = true;
+  return Array.from(files.values()).sort((a, b) => b.failed - a.failed ||
+    Number(b.interrupted) - Number(a.interrupted) || b.flaky - a.flaky);
+}

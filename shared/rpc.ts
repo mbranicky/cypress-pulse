@@ -87,6 +87,13 @@ export const runSchema = z.object({
   specs: z.array(specSchema).default([]),
   errors: z.array(z.string()),
   truncated: z.boolean().optional(),
+  attention: z.array(z.object({
+    file: z.string(),
+    failed: z.number(),
+    flaky: z.number(),
+    interrupted: z.boolean(),
+    first: testSchema.pick({ id: true, title: true, retry: true, status: true }).optional(),
+  })).optional(),
   resultCounts: z.object({
     failed: z.number(),
     flaky: z.number(),
