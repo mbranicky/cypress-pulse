@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { planBatch, beginSuite, finishSuite } from "./batch.mjs";
 import { mkdirSync, writeFileSync, renameSync } from "node:fs";
 import { dirname, join, resolve, extname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -35,6 +36,8 @@ export function parseArgs(argv) {
         "--cypress-cli",
         "--state-dir",
         "--run-id",
+        "--batch",
+        "--suite",
         "--screenshot-scale",
       ].includes(flag)
     )
@@ -104,6 +107,7 @@ export async function main(argv = process.argv.slice(2)) {
       "--screenshot-scale must be 1 or 2. Use 2 for higher-resolution Chromium screenshots.",
     );
   if (command === "help" || command === "--help") {
+    console.log("Sequential batches:\n  plan --project PATH -- FILE...\n  run --project PATH --batch ID --suite NUMBER -- [Cypress run options]");
     console.log(
       "Cypress Pulse\n  run --project PATH [--config-file FILE] [--screenshot-scale 2] -- [Cypress run options]\n  doctor --project PATH\n  show --run-id ID [--state-dir PATH]\nScreenshot scaling is optional and requires Chrome, Chromium or Edge.\nNo files are added to the tested project.",
     );
@@ -118,6 +122,10 @@ export async function main(argv = process.argv.slice(2)) {
     console.log(JSON.stringify(await readBatchRun(directory), null, 2));
     return 0;
   }
+  if (command === "plan") {
+    console.log(planBatch(state, canonical(options.project || process.cwd()), args));
+    return 0;
+  }
   if (!["run", "doctor"].includes(command))
     throw new Error(`Unknown command: ${command}`);
   if (args.includes("run") || args.includes("open"))
@@ -126,6 +134,13 @@ export async function main(argv = process.argv.slice(2)) {
     );
   const projectFlag = takeOption(args, ["--project", "-P"]);
   const project = canonical(options.project || projectFlag || process.cwd());
+  let batch;
+  if ("batch" in options || "suite" in options) {
+    if (command !== "run" || args.some(arg => /^(-s|--spec)(=|$)/.test(arg)))
+      throw new Error("Use run --batch ID --suite NUMBER without a separate --spec.");
+    batch = beginSuite(state, project, options.batch, options.suite);
+    args.push("--spec", batch.file);
+  }
   const configFlag = takeOption(args, ["--config-file", "-C"]);
   const config = resolveConfig(project, options["config-file"] || configFlag);
   const cypress = resolveCypress(
@@ -172,6 +187,7 @@ export async function main(argv = process.argv.slice(2)) {
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   const wrapper = writeWrapper(directory, config);
   const manifest = {
+    batch,
     v: 1,
     id,
     projectRoot: project,
@@ -227,6 +243,16 @@ export async function main(argv = process.argv.slice(2)) {
     ...outcome,
     endedAt: new Date().toISOString(),
   });
+  if (batch) {
+    try {
+      const { readBatchRun } = await import("./store.mjs");
+      const result = await readBatchRun(directory);
+      if (result.batch?.outcome) finishSuite(state, result.batch);
+      else console.error("No completed result for planned suite " + batch.file);
+    } catch (error) {
+      console.error("Could not save batch progress:", error.message);
+    }
+  }
   return outcome.code;
 }
 if (

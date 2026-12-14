@@ -28,6 +28,17 @@ Capture the previous `startedAt` before requesting a rerun and wait for a new ru
 
 ## Monitored batch
 
+When launching selected specs one at a time, declare the full ordered selection once with `plan` before the first launch. From the project root, for example:
+
+```sh
+pulse="$HOME/.local/share/cypress-pulse/cli.mjs"
+batch=$(node "$pulse" plan --project . -- cypress/e2e/cart.cy.ts cypress/e2e/payment.cy.ts)
+node "$pulse" run --project . --batch "$batch" --suite 1 -- --browser chrome
+node "$pulse" run --project . --batch "$batch" --suite 2 -- --browser chrome
+```
+
+Use the returned batch ID across commands. Supply unique, literal project-relative files, expanding globs first. Use one-based positions and never add a separate `--spec`. Preserve the requested browser and other run options. Wait for each invocation to exit and record its result before proceeding. A failed assertion counts as a completed suite. If continuing after a failure, retain the failure in the final report. Reuse the same position for a rerun or resume with the next outstanding position. Start a new plan for a different selection. Do not group parallel runs or Tap sessions this way. When the selection is unknown, launch normally and report the batch total as unknown.
+
 Use the dependency-free helper installed by the local Paseo plugin:
 
 ```sh

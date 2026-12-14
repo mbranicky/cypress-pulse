@@ -128,7 +128,18 @@ See [Cypress's screenshot and video guide](https://docs.cypress.io/app/guides/sc
 
 ## Running tests yourself
 
-The plugin installs a dependency-free helper at `~/.local/share/cypress-pulse/cli.mjs`. Check a project:
+The plugin installs a dependency-free helper at `~/.local/share/cypress-pulse/cli.mjs`. To track separate sequential invocations as one batch, run these commands from the Cypress project root.
+
+```sh
+pulse="$HOME/.local/share/cypress-pulse/cli.mjs"
+batch=$(node "$pulse" plan --project . -- cypress/e2e/cart.cy.ts cypress/e2e/payment.cy.ts)
+node "$pulse" run --project . --batch "$batch" --suite 1 -- --browser chrome
+node "$pulse" run --project . --batch "$batch" --suite 2 -- --browser chrome
+```
+
+Pass the selected files in order as unique literal paths, without globs or comma lists. Suite numbers start at 1. Wait for each command to finish before launching another. Reuse the same ID and position to retry a suite. A completed retry replaces that suite’s previous outcome. Failed assertions count as completed, while unfinished suites remain outstanding. Each run keeps its own progress snapshot. Plans and results stay in the helper’s state directory. Interactive Tap sessions and parallel launches do not share this progress.
+
+Check a project:
 
 ```sh
 node ~/.local/share/cypress-pulse/cli.mjs doctor --project /absolute/path/to/project

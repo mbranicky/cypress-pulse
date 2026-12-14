@@ -16,3 +16,16 @@ export function testProgress(run) {
     ],
   };
 }
+
+export function batchProgress(run) {
+  const batch = run.batch;
+  if (!batch) return null;
+  const active = ["starting", "running"].includes(run.status) && !batch.outcome;
+  const action = active ? (batch.previous ? "Rerunning" : "Running") : "Batch";
+  const remaining = batch.total - batch.completed - (active && !batch.previous ? 1 : 0);
+  return {
+    title: `${action} suite ${batch.position} of ${batch.total}`,
+    counts: `${batch.completed} completed · ${remaining} ${active ? "queued" : "remaining"}`,
+    incomplete: !active && !batch.outcome,
+  };
+}

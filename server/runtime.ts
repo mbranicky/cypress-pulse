@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 const marker = "// Managed by the cypress-pulse Paseo plugin.\n";
 const files = [
   "cli.mjs",
+  "batch.mjs",
   "environment.mjs",
   "store.mjs",
   "telemetry.cjs",

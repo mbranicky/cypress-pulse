@@ -1,5 +1,5 @@
 import { Text, View } from "react-native";
-import { testProgress } from "../shared/progress.mjs";
+import { batchProgress, testProgress } from "../shared/progress.mjs";
 import type { PulseRun } from "../shared/rpc";
 import { basename, duration, tone, StatusIcon, live, type Colors } from "./ui";
 
@@ -13,6 +13,8 @@ export function RunSummary({
   now: number;
 }) {
   const progress = testProgress(run);
+  const batch = run.batch;
+  const plan = batchProgress(run);
   const segmentColor = (status: string) =>
     status === "flaky"
       ? colors.statusWarning
@@ -27,6 +29,18 @@ export function RunSummary({
         : run.status[0].toUpperCase() + run.status.slice(1);
   return (
     <View style={{ gap: 12 }}>
+      {batch && plan && (
+        <View style={{ gap: 4 }}>
+          <Text style={{ color: colors.foreground, fontWeight: "600", fontSize: 13 }}>
+            {plan.title} · {basename(batch.file)}
+          </Text>
+          <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>
+            {plan.counts}
+            {batch.failed > 0 && <Text style={{ color: colors.statusDanger }}> · {batch.failed} failed</Text>}
+            {plan.incomplete && " · Incomplete attempt"}
+          </Text>
+        </View>
+      )}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <StatusIcon
           status={run.status}
@@ -165,11 +179,14 @@ export function RunSummary({
           ) : null}
         </View>
       ) : null}
-      {run.totalSpecs !== null ? (
+      {!batch && run.totalSpecs !== null ? (
         <Text style={{ color: colors.foregroundMuted, fontSize: 11 }}>
-          {run.completedSpecs} / {run.totalSpecs} specs completed
+          {run.completedSpecs} / {run.totalSpecs} specs completed in this run
         </Text>
       ) : null}
+      {!batch && run.source === "batch" && (run.totalSpecs ?? 0) <= 1 && (
+        <Text style={{ color: colors.foregroundMuted, fontSize: 11 }}>Batch total unknown</Text>
+      )}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
         {(
           [

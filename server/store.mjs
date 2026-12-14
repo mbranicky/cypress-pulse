@@ -3,6 +3,7 @@ import { join, relative, isAbsolute, basename } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { stateRoot } from "./environment.mjs";
+import { suiteProgress } from "./batch.mjs";
 
 const MAX_FILE_BYTES = 32 * 1024 * 1024;
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -316,6 +317,7 @@ export async function readBatchRun(directory, workspaceDirectory, expectedId = b
     ? false
     : await processMatches(manifest.ownerPid, manifest.startedAt);
   const run = reduceRun(manifest, records, exit, alive);
+  if (manifest.batch) run.batch = suiteProgress(manifest.batch, records);
   run.errors.push(...new Set(warnings));
   return run;
 }
