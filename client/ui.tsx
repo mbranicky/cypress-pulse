@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { Icon } from "@getpaseo/plugin/client/react-native";
 import type { PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
@@ -140,4 +141,51 @@ export function Action({
 }
 export function Divider({ colors }: { colors: Colors }) {
   return <View style={{ height: 1, backgroundColor: colors.border }} />;
+}
+
+export function ToolbarButton({
+  label, icon, colors, onPress, selected = false,
+}: {
+  label: string;
+  icon: string;
+  colors: Colors;
+  onPress(): void;
+  selected?: boolean;
+}) {
+  const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onHoverIn={() => setHover(true)}
+      onHoverOut={() => setHover(false)}
+      onFocus={() => setFocus(true)}
+      onBlur={() => setFocus(false)}
+      onPress={() => {
+        setHover(false);
+        setFocus(false);
+        onPress();
+      }}
+      style={({ pressed }) => ({
+        width: 36, height: 40, alignItems: "center", justifyContent: "center",
+        borderRadius: 6,
+        backgroundColor: selected || hover || focus || pressed ? colors.surface2 : "transparent",
+      })}
+    >
+      <Icon name={icon} size={15} color={colors.foregroundMuted} />
+      {(hover || focus) && (
+        <View pointerEvents="none" style={{
+          position: "absolute", top: 42, right: 0, width: 128, alignItems: "flex-end",
+        }}>
+          <Text style={{
+            color: colors.foreground, backgroundColor: colors.surface2, fontSize: 12,
+            borderWidth: 1, borderColor: colors.border, borderRadius: 5,
+            paddingHorizontal: 8, paddingVertical: 5,
+          }}>{label}</Text>
+        </View>
+      )}
+    </Pressable>
+  );
 }

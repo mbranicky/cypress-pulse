@@ -70,6 +70,7 @@ export const runSchema = z.object({
   cypressVersion: z.string().optional(),
   testingType: z.string().optional(),
   activeSpec: z.string(),
+  comparisonFiles: z.array(z.string()).optional(),
   totalSpecs: z.number().nullable(),
   estimate: z.object({ current: z.number(), remaining: z.number() }).optional(),
   batch: z.object({
@@ -121,7 +122,7 @@ export const runSchema = z.object({
 export type PulseRun = z.infer<typeof runSchema>;
 export type PulseTest = z.infer<typeof testSchema>;
 const workspace = z.object({ workspaceId: z.string().min(1) });
-const comparisonLink = testSchema.pick({ id: true, retry: true, title: true });
+const comparisonLink = testSchema.pick({ status: true, id: true, retry: true, title: true });
 export const comparison = defineRpc({
   name: "runs.compare",
   input: workspace.extend({ runId: z.string(), baselineId: z.string() }),

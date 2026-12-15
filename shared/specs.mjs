@@ -91,3 +91,22 @@ export function attentionSummary(run) {
   return Array.from(files.values()).sort((a, b) => b.failed - a.failed ||
     Number(b.interrupted) - Number(a.interrupted) || b.flaky - a.flaky);
 }
+
+/** @param {import('./rpc').PulseRun} current @param {import('./rpc').PulseRun[]} runs */
+export function earlierRuns(current, runs) {
+  const files = new Set(current.comparisonFiles);
+  return runs.flatMap(run => {
+    if (run.projectRoot !== current.projectRoot || run.id === current.id ||
+        !run.startedAt || run.startedAt >= (current.startedAt || "") ||
+        !run.endedAt && ["starting", "running"].includes(run.status)) return [];
+    const shared = (run.comparisonFiles || []).filter(file => files.has(file));
+    if (!shared.length) return [];
+    const exact = shared.length === files.size && shared.length === run.comparisonFiles?.length;
+    return [{ run, shared, exact }];
+  }).sort((a, b) =>
+    Number(b.run.id === current.rerunOf) - Number(a.run.id === current.rerunOf) ||
+    Number(b.exact) - Number(a.exact) ||
+    b.shared.length - a.shared.length ||
+    Number(b.run.browser === current.browser) - Number(a.run.browser === current.browser) ||
+    b.run.startedAt.localeCompare(a.run.startedAt));
+}

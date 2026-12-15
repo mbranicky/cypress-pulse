@@ -14,7 +14,7 @@ function index(run) {
 
 const executed = test => ["passed", "failed"].includes(test.status);
 const flaky = test => test.status === "passed" && test.retry > 0;
-const link = test => test && { id: test.id, retry: test.retry, title: test.title };
+const link = test => test && { status: flaky(test) ? "flaky" : test.status, id: test.id, retry: test.retry, title: test.title };
 
 export function compareRuns(run, baseline) {
   if (run.projectRoot !== baseline.projectRoot || run.id === baseline.id)

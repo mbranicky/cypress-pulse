@@ -24,3 +24,30 @@ test("comparison does not call absent, ambiguous or skipped failures fixed", () 
   assert.equal(rows[6].baseline.id, "6");
   assert.throws(() => compareRuns(a, { ...b, projectRoot: "/other" }));
 });
+
+import { earlierRuns } from "../shared/specs.mjs";
+
+test("the picker excludes unrelated files, other projects and newer or live runs", () => {
+  const current = { id: "now", startedAt: "12:00", projectRoot: "/project",
+    comparisonFiles: ["forms/radio.cy.ts"], status: "running" };
+  const old = { ...current, status: "passed", startedAt: "11:00", id: "old" };
+  const choices = earlierRuns(current, [
+    { ...old, comparisonFiles: ["forms/global.cy.ts"] },
+    { ...old, comparisonFiles: ["other/radio.cy.ts"] },
+    { ...old, projectRoot: "/other" },
+    { ...old, startedAt: "13:00" },
+    { ...old, status: "running" },
+    current,
+  ]);
+  assert.deepEqual(choices, []);
+  assert.equal(earlierRuns(current, [old])[0].exact, true);
+});
+
+test("reruns prefer the original, otherwise a full match wins over a newer partial match", () => {
+  const current = { id: "now", startedAt: "12:00", comparisonFiles: ["a", "b"] };
+  const full = { ...current, id: "full", startedAt: "10:00" };
+  const partial = { id: "partial", startedAt: "11:00", comparisonFiles: ["a"] };
+  const runs = [partial, full];
+  assert.equal(earlierRuns(current, runs)[0].run.id, "full");
+  assert.equal(earlierRuns({ ...current, rerunOf: "partial" }, runs)[0].run.id, "partial");
+});

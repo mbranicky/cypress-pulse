@@ -103,6 +103,7 @@ export function trimRuns(
         : [];
     return {
       ...run,
+      comparisonFiles: [...new Set(run.tests.map(test => specKey(test.file, run.projectRoot)).filter(Boolean))],
       attention: run.id === selectedId ? attentionSummary(run) : undefined,
       resultCounts: run.id === selectedId ? resultCounts(run.tests, queued) : undefined,
       specs:

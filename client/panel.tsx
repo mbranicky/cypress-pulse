@@ -13,9 +13,11 @@ import {
 } from "@getpaseo/plugin/client";
 import { useQuery } from "@tanstack/react-query";
 import type { PulseTest } from "../shared/rpc";
+import { earlierRuns } from "../shared/specs.mjs";
+import { RunCard } from "./run-card";
 import { TestInspection } from "./test-inspection";
 import { rerunFailures, comparison, dashboard, failureReport, interactiveReport, specSource } from "../shared/rpc";
-import { Action, Divider, basename, live, tone, StatusIcon } from "./ui";
+import { ToolbarButton, Action, Divider, basename, live, tone, StatusIcon } from "./ui";
 import { AgentSetup } from "./setup";
 import { RunSummary } from "./run-summary";
 import { SpecGroup } from "./spec-group";
@@ -56,6 +58,8 @@ export function PulsePanel({
       live: boolean;
     };
     text?: string;
+    currentId?: string;
+    choosing?: boolean;
     compare?: string;
     rerunId?: string;
     gallery?: {
@@ -81,19 +85,16 @@ export function PulsePanel({
   }, []);
   const data = query.data;
   const run = data?.runs.find((item) => item.id === data.selectedId);
-  const baselines = (data?.runs || []).filter(item => item.projectRoot === run?.projectRoot &&
-    item.id !== run?.id && item.startedAt && item.startedAt < (run?.startedAt || "") &&
-    item.passed + item.failed > 0).sort((a, b) =>
-      Number(b.id === run?.rerunOf) - Number(a.id === run?.rerunOf) ||
-      Number(b.browser === run?.browser) - Number(a.browser === run?.browser) ||
-      (b.startedAt || "").localeCompare(a.startedAt || ""));
+  const current = detail?.currentId ? data?.runs.find(item => item.id === detail.currentId) : run;
+  const baselines = current ? earlierRuns(current, data?.runs || []) : [];
+  const previous = baselines.find(item => item.run.id === detail?.compare) ?? baselines[0];
   const compare = useRpc(comparison);
   const diff = useQuery({
     // The final dashboard refresh can stop polling before the next comparison tick.
-    queryKey: ["pulse-compare", host.id, workspaceId, run?.id, run?.status, detail?.compare],
-    enabled: Boolean(run && detail?.compare),
-    queryFn: () => compare({ workspaceId, runId: run!.id, baselineId: detail!.compare! }),
-    refetchInterval: run && live(run) ? 3000 : false,
+    queryKey: ["pulse-compare", host.id, workspaceId, current?.id, current?.status, previous?.run.id],
+    enabled: Boolean(detail?.currentId && current && previous),
+    queryFn: () => compare({ workspaceId, runId: current!.id, baselineId: previous.run.id }),
+    refetchInterval: current && live(current) ? 3000 : false,
     retry: false,
   });
   async function showScreenshot(testId: string, index: number, title: string) {
@@ -178,6 +179,7 @@ export function PulsePanel({
           flexDirection: "row",
           alignItems: "center",
           paddingHorizontal: 8,
+          zIndex: 1,
           borderBottomWidth: 1,
           borderBottomColor: colors.border,
         }}
@@ -191,36 +193,33 @@ export function PulsePanel({
           onPress={() => setHistory((value) => !value)}
         />
         <View style={{ flex: 1 }} />
-        <Action
-          label="Settings"
-          icon="Settings"
-          colors={colors}
-          onPress={onSettings}
-        />
-        <Action
+        {run && (
+          <ToolbarButton
+            label="Compare runs"
+            icon="GitCompare"
+            colors={colors}
+            onPress={() => setDetail({
+              title: "Compare runs",
+              wide: true,
+              currentId: run.id,
+              text: "This run is no longer in recent history.",
+            })}
+          />
+        )}
+        <ToolbarButton label="Settings" icon="Settings" colors={colors} onPress={onSettings} />
+        <ToolbarButton
           label="Agent setup"
           icon="Bot"
           colors={colors}
           selected={setup}
           onPress={() => setSetup((value) => !value)}
         />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Refresh runs"
-          onPress={() => {
-            void query.refetch();
-          }}
-          style={({ pressed }) => ({
-            width: 40,
-            height: 40,
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: 6,
-            backgroundColor: pressed ? colors.surface2 : "transparent",
-          })}
-        >
-          <Icon name="RefreshCw" size={14} color={colors.foregroundMuted} />
-        </Pressable>
+        <ToolbarButton
+          label="Refresh runs"
+          icon="RefreshCw"
+          colors={colors}
+          onPress={() => void query.refetch()}
+        />
       </View>
       <ScrollView
         contentContainerStyle={{ padding: layout.compact ? 12 : 16, gap: 12 }}
@@ -400,9 +399,6 @@ export function PulsePanel({
                   } finally { setBusy(false); }
                 }} />
               )}
-              <Action icon="GitCompare" label="Compare runs" colors={colors} onPress={() =>
-                setDetail({ title: "Compare runs", wide: true, compare: baselines[0]?.id,
-                  text: "No earlier run with retained test results for this project." })} />
             {run.failed > 0 || run.resultCounts?.failed || run.errors.length > 0 ||
             ["interrupted", "error", "failed"].includes(run.status) ? (
                 <Action
@@ -700,40 +696,75 @@ export function PulsePanel({
                 finally { setBusy(false); }
               }} />
           </ScrollView>
-        ) : detail?.compare && run ? (
-          <ScrollView contentContainerStyle={{ gap: 10 }}>
-            <Text style={{ color: colors.foreground }}>Choose baseline</Text>
-            <ScrollView horizontal>
-              {baselines.map(item => (
-                <Action key={item.id} colors={colors} selected={item.id === detail.compare}
-                  label={`${item.id === run.rerunOf ? "Original · " : ""}${new Date(item.startedAt!).toLocaleString()} · ${item.browser} · ${item.id.slice(-6)}`}
-                  onPress={() => setDetail({ ...detail, compare: item.id })} />
-              ))}
-            </ScrollView>
+        ) : detail?.currentId && current ? (
+          <ScrollView contentContainerStyle={{ gap: 12 }}>
             <Text style={{ color: colors.foregroundMuted }}>
-              {diff.error?.message || diff.data?.scope || "Comparing results…"}
+              Tests are matched by spec path and full test title. To change the current run, close this dialog and select another in Recent runs.
             </Text>
-            {diff.data?.provisional && <Text style={{ color: colors.statusWarning }}>
-              Provisional comparison · execution incomplete
-            </Text>}
-            {diff.data?.rows.length === 0 && <Text style={{ color: colors.foreground }}>No differences found.</Text>}
-            {diff.data?.rows.map((row, i) => (
-              <View key={i} style={{ gap: 4 }}>
-                <Divider colors={colors} />
-                <Text style={{ color: colors.foreground }}>{row.label} · {row.title}</Text>
-                <Text style={{ color: colors.foregroundMuted }}>{row.file}</Text>
-                <View style={{ flexDirection: "row" }}>
-                  {(["current", "baseline"] as const).map(side => {
-                    const test = row[side];
-                    if (!test) return null;
-                    const runId = side === "current" ? run.id : detail.compare!;
-                    return <Action key={side} colors={colors} label={side === "current" ? "Current" : "Baseline"}
-                      onPress={() => setDetail({ title: test.title, wide: true,
-                        inspection: { runId, test, view: "details", live: side === "current" && live(run) } })} />;
-                  })}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+              {previous && (
+                <RunCard run={previous.run} colors={colors}
+                  heading={previous.run.id === current.rerunOf ? "Earlier run · original" : "Earlier run"} />
+              )}
+              <RunCard run={current} colors={colors} heading="Current run" />
+            </View>
+            {!previous ? (
+              <Text style={{ color: colors.foreground }}>
+                {!current.comparisonFiles?.length
+                  ? "Waiting for recorded tests. A comparison needs at least one test with a spec path."
+                  : "No earlier run in recent history shares a spec file with this run. Run the same suite again or select another run in Recent runs."}
+              </Text>
+            ) : (
+              <>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+                  <Text style={{ color: colors.foregroundMuted }}>
+                    {previous.exact ? "Same spec files" : previous.shared.length + " shared spec" + (previous.shared.length === 1 ? "" : "s") + " · other tests appear on one side only"}
+                  </Text>
+                  {baselines.length > 1 && (
+                    <Action colors={colors} icon={detail.choosing ? "ChevronUp" : "ChevronDown"}
+                      label={detail.choosing ? "Close list" : "Change earlier run"}
+                      onPress={() => setDetail({ ...detail, choosing: !detail.choosing })} />
+                  )}
                 </View>
-              </View>
-            ))}
+                {detail.choosing ? baselines.map(({ run: item, shared }) => (
+                  <RunCard key={item.id} run={item} colors={colors}
+                    heading={item.id === previous.run.id ? "Selected" : shared.length + " shared spec" + (shared.length === 1 ? "" : "s")}
+                    choose={() => setDetail({ ...detail, compare: item.id, choosing: false })} />
+                )) : (
+                  <>
+                    {diff.data?.provisional && <Text style={{ color: colors.statusWarning }}>
+                      Results are incomplete. Tests may still appear as the run progresses.
+                    </Text>}
+                    <Text style={{ color: colors.foreground, fontWeight: "600" }}>
+                      {diff.error?.message || (!diff.data ? "Comparing tests…" :
+                        diff.data.rows.length ? "Earlier → Current" : "No differences found.")}
+                    </Text>
+                    {diff.data?.rows.map((row, i) => (
+                      <View key={i} style={{ gap: 5 }}>
+                        <Divider colors={colors} />
+                        <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>{row.file}</Text>
+                        <Text style={{ color: colors.foreground }}>{row.title}</Text>
+                        <Text style={{ color: colors.foreground, fontWeight: "600" }}>
+                          {row.label === "Baseline only" ? "Earlier run only" : row.label}
+                          {row.baseline && row.current ? ` · ${row.baseline.status} → ${row.current.status}` : ""}
+                        </Text>
+                        <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+                          {(["baseline", "current"] as const).map(side => {
+                            const test = row[side];
+                            if (!test) return null;
+                            const runId = side === "current" ? current.id : previous.run.id;
+                            return <Action key={side} colors={colors} icon="FileText"
+                              label={side === "current" ? "Current test details" : "Earlier test details"}
+                              onPress={() => setDetail({ title: test.title, wide: true,
+                                inspection: { runId, test, view: "details", live: side === "current" && live(current) } })} />;
+                          })}
+                        </View>
+                      </View>
+                    ))}
+                  </>
+                )}
+              </>
+            )}
           </ScrollView>
         ) : detail?.inspection ? (
           <TestInspection
