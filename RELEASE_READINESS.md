@@ -1,5 +1,9 @@
 # Release verification
 
+## 1.5.0
+
+Paseo 0.21.3 desktop and daemon loaded the plugin in an isolated profile. Checked the full JavaScript preview, test snippet, original line numbers and matched comparison against the original run. CI includes SDK 0.21.3 and retains the locked 0.20.0 minimum. Unit coverage includes JS, TS, JSX, TSX, module variants and plain-text fallback.
+
 ## 1.4.6
 
 Paseo 0.21.2 rejected the 1.4.5 manifest. The new range is `>=0.20.0 <0.22.0` with 0.20.0 as the locked minimum. Exact SDK checks passed for 0.20.0 through 0.20.3 and 0.21.0 through 0.21.2. An isolated 0.21.2 desktop and daemon verified the dashboard, failure and retry results, reload, settings, media, source previews and interactive reruns. No runtime API changes were required.

@@ -211,13 +211,23 @@ export const installSkill = defineRpc({
   output: skillResult,
 });
 
+const preview = z.object({
+  file: z.string(),
+  text: z.string().max(1024 * 1024),
+  spans: z.array(z.tuple([
+    z.number().int().nonnegative(), z.number().int().positive(),
+    z.enum(["keyword", "type", "call", "cypress", "string", "number", "comment"]),
+  ])).max(2500).optional(),
+});
+export type Preview = z.infer<typeof preview>;
+
 export const specSource = defineRpc({
   name: "spec.source",
   input: workspace.extend({
     runId: z.string().min(1),
     file: z.string().min(1).max(4096),
   }),
-  output: z.object({ file: z.string(), text: z.string().max(1024 * 1024) }),
+  output: preview,
 });
 
 export const testInspection = defineRpc({
@@ -229,10 +239,8 @@ export const testInspection = defineRpc({
     attempt: z.number().int().min(1).max(1000).optional(),
   }),
   output: z.object({
-    source: z
-      .object({
-        file: z.string(),
-        text: z.string().max(1024 * 1024),
+    source: preview
+      .extend({
         startLine: z.number().int().positive(),
         endLine: z.number().int().positive(),
       })

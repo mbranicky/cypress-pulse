@@ -12,7 +12,7 @@ import {
   type PluginWorkspacePanelProps,
 } from "@getpaseo/plugin/client";
 import { useQuery } from "@tanstack/react-query";
-import type { PulseTest } from "../shared/rpc";
+import type { Preview, PulseTest } from "../shared/rpc";
 import { earlierRuns } from "../shared/specs.mjs";
 import { RunCard } from "./run-card";
 import { TestInspection } from "./test-inspection";
@@ -68,9 +68,12 @@ export function PulsePanel({
       indices: number[];
       initial: number;
     };
-    source?: { file: string; text: string };
+    source?: Preview;
     wide?: boolean;
   } | null>(null);
+  const [actionWidth, setActionWidth] = useState(0);
+  const AttentionAction = actionWidth >= 320 ? Action : ToolbarButton;
+  const RunAction = actionWidth >= 660 ? Action : ToolbarButton;
   const [busy, setBusy] = useState(false);
   const query = useQuery({
     queryKey: ["cypress-pulse", host.id, workspaceId, selected, filter, search],
@@ -387,9 +390,12 @@ export function PulsePanel({
             <RunSummary run={run} colors={colors} now={now} />
             <View style={{ gap: 2 }}>
             {run.rerunOf && <Text style={{ color: colors.foregroundMuted, fontSize: 11 }}>Rerun of {run.rerunOf.slice(-6)}</Text>}
-            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center" }}>
+            <View
+              onLayout={event => setActionWidth(event.nativeEvent.layout.width)}
+              style={{ flexDirection: "row", alignItems: "center", zIndex: 2 }}
+            >
               {run.status === "failed" && (
-                <Action icon="RotateCw" label="Rerun failed suites" colors={colors} disabled={busy} onPress={async () => {
+                <RunAction {...(actionWidth < 660 && { alignLeft: true })} icon="RotateCw" label="Rerun failed suites" colors={colors} disabled={busy} onPress={async () => {
                   setBusy(true);
                   try {
                     const { preview } = await rerun({ workspaceId, runId: run.id });
@@ -401,7 +407,8 @@ export function PulsePanel({
               )}
             {run.failed > 0 || run.resultCounts?.failed || run.errors.length > 0 ||
             ["interrupted", "error", "failed"].includes(run.status) ? (
-                <Action
+                <RunAction
+                  {...(actionWidth < 660 && { alignLeft: true })}
                   label="Copy failure report"
                   icon="Copy"
                   colors={colors}
@@ -413,24 +420,26 @@ export function PulsePanel({
                   }}
                 />
             ) : null}
-            </View>
             {run.attention?.length ? (
-              <View style={{ gap: 4 }}>
-                <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-                  <Action
+                <>
+                  <AttentionAction
                     label={`Needs attention · ${run.attention.length} ${run.attention.length === 1 ? "suite" : "suites"}`}
                     icon={attentionRun === run.id ? "ChevronDown" : "ChevronRight"}
                     colors={colors}
                     onPress={() => setAttentionRun(attentionRun === run.id ? undefined : run.id)}
                   />
                   {run.attention[0].first && (
-                    <Action label="Open first result" colors={colors} onPress={() => {
+                    <RunAction icon="FileText" label="Open first result" colors={colors} onPress={() => {
                       const test = run.attention![0].first!;
                       setDetail({ title: test.title, wide: true,
                         inspection: { runId: run.id, test, view: "details", live: live(run) } });
                     }} />
                   )}
-                </View>
+                </>
+            ) : null}
+            </View>
+            {run.attention?.length ? (
+              <View style={{ gap: 4 }}>
                 {attentionRun === run.id && run.attention.map(item => (
                   <View key={item.file} style={{ gap: 2 }}>
                     <Text style={{ color: colors.foreground, fontSize: 12 }}>{item.file}</Text>
@@ -786,8 +795,7 @@ export function PulsePanel({
           />
         ) : detail?.source ? (
           <SourcePreview
-            file={detail.source.file}
-            text={detail.source.text}
+            {...detail.source}
             colors={colors}
           />
         ) : (
