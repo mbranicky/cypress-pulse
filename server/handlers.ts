@@ -8,9 +8,10 @@ import { listBatchRuns } from "./store.mjs";
 import { TapCollector, flattenReport } from "./tap.mjs";
 import { runSchema, type PulseRun } from "../shared/rpc";
 
-import { matchesTest } from "../shared/search.mjs";
+import { matchesTest, resultCounts } from "../shared/search.mjs";
 import { specKey } from "../shared/specs.mjs";
-import { summarizeSpecs } from "../shared/specs.mjs";
+import { attentionSummary, summarizeSpecs } from "../shared/specs.mjs";
+import { observeProgress } from "../shared/progress.mjs";
 import { readSpecSource } from "./source.mjs";
 
 const tap = new TapCollector();
@@ -42,9 +43,25 @@ export async function collect(directory: string) {
     const runs: PulseRun[] = [];
     for (const value of [...batch, ...interactive.runs]) {
       const parsed = runSchema.safeParse(value);
-      if (parsed.success) runs.push(parsed.data);
+      if (parsed.success) {
+        const run = parsed.data;
+        observeProgress(run, cached?.runs.find(item => item.id === run.id));
+        runs.push(run);
+      }
       else
         notices.push("A run contains unsupported telemetry and was omitted.");
+    }
+    for (const prior of cached?.runs ?? []) {
+      if (prior.source !== "interactive" || !prior.sessionPid ||
+          !["running", "starting", "disconnected"].includes(prior.status)) continue;
+      const index = runs.findIndex(item => item.sessionPid === prior.sessionPid &&
+        item.projectRoot === prior.projectRoot);
+      if (index >= 0 && runs[index].status !== "disconnected") continue;
+      const disconnectedAt = prior.disconnectedAt ?? Date.now();
+      if (Date.now() - disconnectedAt >= 300_000) continue;
+      const snapshot = { ...prior, status: "disconnected", disconnectedAt };
+      if (index >= 0) runs[index] = snapshot;
+      else runs.push(snapshot);
     }
     runs.sort(
       (a, b) =>
@@ -67,7 +84,7 @@ export function trimRuns(
   return runs.slice(0, 30).map((run) => {
     const queued =
       run.source === "interactive" &&
-      ["starting", "running"].includes(run.status);
+      ["starting", "running", "disconnected"].includes(run.status);
     const matching = run.tests.filter((test) =>
       matchesTest(test, search, filter, queued),
     );
@@ -86,6 +103,9 @@ export function trimRuns(
         : [];
     return {
       ...run,
+      comparisonFiles: [...new Set(run.tests.map(test => specKey(test.file, run.projectRoot)).filter(Boolean))],
+      attention: run.id === selectedId ? attentionSummary(run) : undefined,
+      resultCounts: run.id === selectedId ? resultCounts(run.tests, queued) : undefined,
       specs:
         run.id === selectedId
           ? summarizeSpecs(run).filter(

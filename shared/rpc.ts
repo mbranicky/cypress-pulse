@@ -46,17 +46,43 @@ export const runSchema = z.object({
   id: z.string(),
   source: z.enum(["batch", "interactive"]),
   projectRoot: z.string(),
+  configFile: z.string().optional(),
+  rerunOf: z.string().optional(),
+  replay: z.object({
+    browser: z.enum(["electron", "chrome", "chromium", "edge", "firefox"]),
+    scale: z.union([z.literal(1), z.literal(2)]).nullable(),
+    video: z.enum(["true", "false", "project"]),
+    videoCompression: z.enum(["false", "32", "project"]),
+    screenshotOnRunFailure: z.enum(["true", "false", "project"]),
+  }).optional(),
   workspaceRoot: z.string(),
   status: z.string(),
   mode: z.string(),
   startedAt: z.string().nullable(),
   updatedAt: z.string(),
+  disconnectedAt: z.number().optional(),
+  activity: z.object({
+    current: z.string().optional(),
+    last: z.string().optional(),
+  }).optional(),
   endedAt: z.string().optional(),
   browser: z.string(),
   cypressVersion: z.string().optional(),
   testingType: z.string().optional(),
   activeSpec: z.string(),
+  comparisonFiles: z.array(z.string()).optional(),
   totalSpecs: z.number().nullable(),
+  estimate: z.object({ current: z.number(), remaining: z.number() }).optional(),
+  batch: z.object({
+    id: z.string(),
+    file: z.string(),
+    position: z.number(),
+    total: z.number(),
+    completed: z.number(),
+    failed: z.number(),
+    previous: z.enum(["passed", "failed"]).optional(),
+    outcome: z.enum(["passed", "failed"]).optional(),
+  }).optional(),
   completedSpecs: z.number(),
   totalTests: z.number().nullable(),
   testTotalComplete: z.boolean().default(false),
@@ -71,6 +97,18 @@ export const runSchema = z.object({
   specs: z.array(specSchema).default([]),
   errors: z.array(z.string()),
   truncated: z.boolean().optional(),
+  attention: z.array(z.object({
+    file: z.string(),
+    failed: z.number(),
+    flaky: z.number(),
+    interrupted: z.boolean(),
+    first: testSchema.pick({ id: true, title: true, retry: true, status: true }).optional(),
+  })).optional(),
+  resultCounts: z.object({
+    failed: z.number(),
+    flaky: z.number(),
+    skipped: z.number(),
+  }).optional(),
   artifacts: z
     .array(
       z.object({
@@ -84,6 +122,29 @@ export const runSchema = z.object({
 export type PulseRun = z.infer<typeof runSchema>;
 export type PulseTest = z.infer<typeof testSchema>;
 const workspace = z.object({ workspaceId: z.string().min(1) });
+const comparisonLink = testSchema.pick({ status: true, id: true, retry: true, title: true });
+export const comparison = defineRpc({
+  name: "runs.compare",
+  input: workspace.extend({ runId: z.string(), baselineId: z.string() }),
+  output: z.object({
+    rows: z.array(z.object({
+      label: z.string(), file: z.string(), title: z.string(),
+      current: comparisonLink.optional(), baseline: comparisonLink.optional(),
+    })),
+    provisional: z.boolean(),
+    scope: z.string(),
+  }),
+});
+export const rerunFailures = defineRpc({
+  name: "failures.rerun",
+  input: workspace.extend({ runId: z.string(), confirm: z.string().optional() }),
+  output: z.object({ preview: z.string(), launched: z.boolean(), runId: z.string().optional() }),
+});
+export const failureReport = defineRpc({
+  name: "failures.read",
+  input: workspace.extend({ runId: z.string().min(1) }),
+  output: z.object({ text: z.string() }),
+});
 export const dashboard = defineRpc({
   name: "dashboard.read",
   input: workspace.extend({

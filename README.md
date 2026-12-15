@@ -17,7 +17,7 @@ Standalone plugin, inspired by [Playwright Pulse](https://github.com/stevecastan
   <img src="assets/failure.png" width="360" alt="Completed demo run with a focused failure message and test results">
 </p>
 
-These are real Paseo desktop captures of an isolated example storefront. One assertion deliberately fails and another passes on retry to demonstrate failure and flaky reporting. Captures are cropped to the plugin panel or preview dialog.
+These screenshots show an isolated Paseo workspace. One assertion deliberately fails and another passes on retry. The running view replays those Cypress events with sample timings to illustrate the batch estimate. Captures are cropped to the plugin panel or preview dialog.
 
 <details>
 <summary>Light theme example</summary>
@@ -72,6 +72,10 @@ The installer runs only when clicked. Existing files or links owned by another i
 - Tests are grouped by **spec file**, with outcome and retry counts in each header. Running and failing files appear first and start expanded; completed files start collapsed. Click the chevron, folder path, counts, or card background to expand or collapse a file. Test-detail and screenshot controls keep their own actions.
 - Click only the **filename or adjacent arrow** to read its current source, with line numbers and **Copy source**. Desktop source dialogs are up to 1120 px wide, and shrink to fit smaller screens. This opens a read-only preview inside Paseo rather than a native editor tab.
 - Failures appear first inside each file. Expand a test for its message; **Stack trace** and **Copy error** provide more detail. **Failed** shows only failing files and tests, while their headers keep the full file counts. **Flaky** shows only files and tests that passed after a retry. **Skipped / Disabled** shows Cypress skipped and pending tests (including disabled tests). Queued tests in an active interactive run are excluded.
+- **Compare runs** shows differences against an earlier run in the same project. The earlier run must share a recorded spec path. Cypress Pulse prefers the original run for reruns, then identical file sets. Use **Change earlier run** to choose another match or **Recent runs** to change the current run. Missing, skipped and ambiguous tests are listed separately. Live comparisons are provisional.
+- **Needs attention** groups failed, flaky and interrupted suites in the selected run. Open the first result directly or expand the summary to find a suite.
+- Filter badges count individual tests across the selected run, including results beyond the 300-detail limit. Search and filters narrow the list while the badges keep showing run totals.
+- **Copy failure report** copies failures and run diagnostics for the entire selected run, regardless of search or filters. It limits stack traces and omits common credential patterns. Review free-form test output before sharing it.
 - **Search tests and files** matches file paths and full test titles (including suite names), case-insensitively. Search combines with the selected status filter and scans all tests before the 300-detail display limit. Clearing the field restores the selected filter’s results. Run and file counts remain unchanged.
 - Expand any test for **Test details** and **Logs**. Details include the test declaration with original line numbers, the spec, status, duration, retries, browser, mode, and available failure diagnostics. **Copy source** copies the snippet; **Open full file** opens the existing full-spec source preview. Source is read-only current file content. The parser matches the full suite/test title and reports unavailable or ambiguous declarations instead of guessing. Interactive **Logs** shows Cypress command history (including `cy.log()` and hook commands), with search, copy, refresh, and retry-attempt navigation. It does not capture arbitrary browser `console.log()` output. Logs are read from the original live session and run; rerunning or closing that session can make them unavailable. Batch runs explain that command logs were not captured.
 - **Screenshots** opens a gallery of Cypress-generated images from the matching file section. Use **Previous** and **Next** inside the dialog. The wider viewer preserves the original image and offers **Fit**, **100%**, and **200%** with scrolling. Batch screenshots belong to a spec; the plugin does not guess which test owns an image from its filename.
@@ -126,7 +130,22 @@ See [Cypress's screenshot and video guide](https://docs.cypress.io/app/guides/sc
 
 ## Running tests yourself
 
-The plugin installs a dependency-free helper at `~/.local/share/cypress-pulse/cli.mjs`. Check a project:
+The plugin installs a dependency-free helper at `~/.local/share/cypress-pulse/cli.mjs`. To track separate sequential invocations as one batch, run these commands from the Cypress project root.
+
+```sh
+pulse="$HOME/.local/share/cypress-pulse/cli.mjs"
+batch=$(node "$pulse" plan --project . -- cypress/e2e/cart.cy.ts cypress/e2e/payment.cy.ts)
+node "$pulse" run --project . --batch "$batch" --suite 1 -- --browser chrome
+node "$pulse" run --project . --batch "$batch" --suite 2 -- --browser chrome
+```
+
+Pass the selected files in order as unique literal paths, without globs or comma lists. Suite numbers start at 1. Wait for each command to finish before launching another. Reuse the same ID and position to retry a suite. A completed retry replaces that suite’s previous outcome. Failed assertions count as completed, while unfinished suites remain outstanding. Each run keeps its own progress snapshot. Plans and results stay in the helper’s state directory. Interactive Tap sessions and parallel launches do not share this progress.
+
+During sequential execution, the dashboard estimates remaining time using median durations from retained, completed planned runs of each outstanding file in the same project, browser, Cypress version, testing type and mode. Estimates include time spent on retries. Missing samples or an overrun make the estimate unavailable. Pauses between launches are excluded.
+
+After three minutes without new test activity, the dashboard flags a possible stall. Long tests can trigger this advisory. It clears when progress resumes and never stops or restarts Cypress. A disconnected Tap session shows its last observed results separately.
+
+Check a project:
 
 ```sh
 node ~/.local/share/cypress-pulse/cli.mjs doctor --project /absolute/path/to/project
@@ -154,7 +173,7 @@ For interactive tests, start **cypress open** normally and choose a Chromium-fam
 
 ## Limits and local data
 
-An already running, uninstrumented batch invocation cannot be attached. Interactive monitoring currently supports Chromium-family browsers. This version observes tests; it has no stop or rerun controls.
+An already running, uninstrumented batch invocation cannot be attached. Interactive monitoring currently supports Chromium-family browsers. Use **Rerun failed suites** to preview and confirm a new helper run for failed spec files. Standard end-to-end helper runs support browser, headed mode, project config and capture settings. Custom CLI options, changed capture settings, external configuration, Cypress environment overrides and older runs may require manual reproduction. The helper uses current project files and the daemon environment. Interactive sessions remain read-only.
 
 The panel lists 30 recent runs and up to 300 test details for the selected run, with failures and running tests first. Run and file counts cover the full execution, including tests outside the detail limit. Source previews read only specs identified by the run, inside the workspace, with a 1 MiB limit; long lines can be scrolled horizontally. Screenshot previews accept PNG/JPEG files up to 8 MiB; video previews accept MP4 files up to 32 MiB. Telemetry reads have a 32 MiB limit; exceeding it produces a notice. Interactive reports are checked against the session and run identity before and after reading.
 

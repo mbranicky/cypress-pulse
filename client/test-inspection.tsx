@@ -18,7 +18,7 @@ export function TestInspection({
 }: {
   workspaceId: string;
   runId: string;
-  test: PulseTest;
+  test: Pick<PulseTest, "id" | "retry">;
   view: "details" | "logs";
   live: boolean;
   colors: Colors;

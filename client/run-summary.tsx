@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { Text, View } from "react-native";
-import { testProgress } from "../shared/progress.mjs";
+import { batchProgress, inactivity, remainingTime, testProgress } from "../shared/progress.mjs";
 import type { PulseRun } from "../shared/rpc";
 import { basename, duration, tone, StatusIcon, live, type Colors } from "./ui";
 
@@ -13,6 +14,13 @@ export function RunSummary({
   now: number;
 }) {
   const progress = testProgress(run);
+  const batch = run.batch;
+  const [width, setWidth] = useState(0);
+  const showSpecs = !batch && run.totalSpecs !== null;
+  const compact = showSpecs && progress.total > 0 && width < 380;
+  const plan = batchProgress(run);
+  const idle = inactivity(run, now);
+  const estimate = remainingTime(run, now);
   const segmentColor = (status: string) =>
     status === "flaky"
       ? colors.statusWarning
@@ -26,7 +34,33 @@ export function RunSummary({
         ? `Running · ${run.failed} failed`
         : run.status[0].toUpperCase() + run.status.slice(1);
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 8 }}>
+      {(idle || run.status === "disconnected" || run.status === "interrupted") && (
+        <View style={{ gap: 4 }}>
+          <Text style={{ color: colors.statusWarning, fontSize: 12, fontWeight: "600" }}>
+            {idle ? `Possible stall · no progress for ${duration(idle)}`
+              : run.status === "disconnected" ? "Tap disconnected · showing last known results"
+              : "Run interrupted · showing last known results"}
+          </Text>
+          <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>
+            {[run.activeSpec || batch?.file, run.activity?.current].filter(Boolean).join(" › ")}
+            {run.activity?.last && `\nLast completed · ${run.activity.last}`}
+          </Text>
+        </View>
+      )}
+      {batch && plan && (
+        <View style={{ gap: 4 }}>
+          <Text style={{ color: colors.foreground, fontWeight: "600", fontSize: 13 }}>
+            {plan.title} · {basename(batch.file)}
+          </Text>
+          <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>
+            {plan.counts}
+            {batch.failed > 0 && <Text style={{ color: colors.statusDanger }}> · {batch.failed} failed</Text>}
+            {plan.incomplete && " · Incomplete attempt"}
+            {estimate && ` · ${estimate}`}
+          </Text>
+        </View>
+      )}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <StatusIcon
           status={run.status}
@@ -148,28 +182,41 @@ export function RunSummary({
               />
             ) : null}
           </View>
-          <Text
-            style={{
-              color: colors.foreground,
-              fontSize: 12,
-              fontVariant: ["tabular-nums"],
-            }}
-          >
-            <Text style={{ fontWeight: "600" }}>{progress.completed}</Text> /{" "}
-            {progress.total} {progress.known ? "known " : ""}tests completed
-          </Text>
-          {progress.known && live(run) ? (
-            <Text style={{ color: colors.foregroundMuted, fontSize: 10 }}>
-              Total updates as Cypress loads each spec.
-            </Text>
-          ) : null}
         </View>
       ) : null}
-      {run.totalSpecs !== null ? (
-        <Text style={{ color: colors.foregroundMuted, fontSize: 11 }}>
-          {run.completedSpecs} / {run.totalSpecs} specs completed
+      {progress.total > 0 || showSpecs ? (
+        <View
+          onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
+          style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}
+        >
+          {progress.total > 0 && (
+            <Text
+              numberOfLines={1}
+              style={{ color: colors.foreground, fontSize: 12, fontVariant: ["tabular-nums"], flexShrink: 1 }}
+            >
+              <Text style={{ fontWeight: "600" }}>{progress.completed}</Text> /{" "}
+              {progress.total} {progress.known ? "known " : ""}tests{compact && width < 300 ? "" : " completed"}
+            </Text>
+          )}
+          {showSpecs && (
+            <Text
+              numberOfLines={1}
+              style={{ color: colors.foregroundMuted, fontSize: 11, marginLeft: "auto", fontVariant: ["tabular-nums"] }}
+            >
+              {run.completedSpecs} / {run.totalSpecs} {run.totalSpecs === 1 ? "spec" : "specs"}
+              {compact ? "" : " completed in this run"}
+            </Text>
+          )}
+        </View>
+      ) : null}
+      {progress.total > 0 && progress.known && live(run) ? (
+        <Text style={{ color: colors.foregroundMuted, fontSize: 10 }}>
+          Total updates as Cypress loads each spec.
         </Text>
       ) : null}
+      {!batch && !run.rerunOf && run.source === "batch" && (run.totalSpecs ?? 0) <= 1 && (
+        <Text style={{ color: colors.foregroundMuted, fontSize: 11 }}>Batch total unknown</Text>
+      )}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
         {(
           [
