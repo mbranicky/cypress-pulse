@@ -1,4 +1,5 @@
-import { readTestSource } from "./test-source.mjs";
+import { highlight } from "./highlight.mjs";
+import { loadParser, readTestSource } from "./test-source.mjs";
 import { findPluginDirectory } from "./runtime";
 import { describeTest, commandLog } from "./test-details.mjs";
 import type { PluginHandlerContext } from "@getpaseo/plugin/server";
@@ -171,7 +172,9 @@ export async function sourcePreview(
   const { runs } = await collect(directory);
   const run = runs.find((item) => item.id === runId);
   if (!run) throw new Error("That run is unavailable.");
-  return readSpecSource(run, file, directory);
+  const source = await readSpecSource(run, file, directory);
+  const pluginDirectory = await findPluginDirectory().catch(() => undefined);
+  return pluginDirectory ? highlight(source, () => loadParser(pluginDirectory)) : source;
 }
 
 export async function inspectTest(
@@ -193,12 +196,14 @@ export async function inspectTest(
   if (input.view === "details") {
     let source, sourceNotice;
     try {
-      source = await readTestSource(
+      const pluginDirectory = await findPluginDirectory();
+      const snippet = await readTestSource(
         run,
         test.id,
         directory,
-        await findPluginDirectory(),
+        pluginDirectory,
       );
+      source = highlight(snippet, () => loadParser(pluginDirectory));
     } catch (error) {
       sourceNotice = `Test source unavailable: ${error instanceof Error ? error.message : String(error)}`;
     }

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { exec, npmCommand, root } from "./package.mjs";
 
 const version = process.argv[2] || "0.20.0";
-const targets = ["0.20.0", "0.20.1", "0.20.2", "0.20.3", "0.21.0", "0.21.1", "0.21.2"];
+const targets = ["0.20.0", "0.20.1", "0.20.2", "0.20.3", "0.21.0", "0.21.1", "0.21.2", "0.21.3"];
 if (!targets.includes(version)) {
   throw new Error(`Choose a supported SDK target: ${targets.join(", ")}.`);
 }

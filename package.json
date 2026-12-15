@@ -1,6 +1,6 @@
 {
   "name": "paseo-cypress-pulse",
-  "version": "1.4.6",
+  "version": "1.5.0",
   "description": "A standalone Cypress run dashboard for Paseo",
   "license": "MIT",
   "type": "module",
@@ -35,7 +35,7 @@
     "check": "npm run typecheck && npm test",
     "pack:release": "node scripts/package.mjs",
     "test:package": "node scripts/check-package.mjs",
-    "typecheck:paseo-021": "node scripts/check-paseo-sdk.mjs 0.21.0 && node scripts/check-paseo-sdk.mjs 0.21.1 && node scripts/check-paseo-sdk.mjs 0.21.2",
+    "typecheck:paseo-021": "node scripts/check-paseo-sdk.mjs 0.21.0 && node scripts/check-paseo-sdk.mjs 0.21.1 && node scripts/check-paseo-sdk.mjs 0.21.2 && node scripts/check-paseo-sdk.mjs 0.21.3",
     "typecheck:paseo-020": "node scripts/check-paseo-sdk.mjs 0.20.0 && node scripts/check-paseo-sdk.mjs 0.20.1 && node scripts/check-paseo-sdk.mjs 0.20.2 && node scripts/check-paseo-sdk.mjs 0.20.3"
   },
   "devDependencies": {

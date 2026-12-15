@@ -2,6 +2,14 @@
 
 Version history from the repository's implementation commits. These entries describe plugin versions; they do not imply npm publication.
 
+## 1.5.0
+
+- Read highlighted JavaScript, TypeScript, JSX and TSX in full specs and individual test snippets, with original line numbers and copy controls.
+- Track selected suites across sequential runs, see estimated time remaining when history is available, and spot stalled runs.
+- Use filter counts and Needs attention to find failures and flaky tests, then copy a consolidated report.
+- Compare matching specs side by side or rerun failed suites with their original options. Reruns link back to the original results.
+- The four run actions now share one row, with icons and tooltips in narrow panels. The compact toolbar and progress counters leave more space for test results. Paseo 0.20.x and 0.21.x remain supported.
+
 ## 1.4.6
 
 Cypress Pulse now supports Paseo 0.20.x and 0.21.x, including 0.21.2. Users on Paseo 0.19.x should stay on Cypress Pulse 1.4.5 until they upgrade Paseo.

@@ -144,13 +144,15 @@ export function Divider({ colors }: { colors: Colors }) {
 }
 
 export function ToolbarButton({
-  label, icon, colors, onPress, selected = false,
+  label, icon, colors, onPress, selected = false, disabled = false, alignLeft = false,
 }: {
   label: string;
   icon: string;
   colors: Colors;
   onPress(): void;
   selected?: boolean;
+  disabled?: boolean;
+  alignLeft?: boolean;
 }) {
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
@@ -158,7 +160,8 @@ export function ToolbarButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
       onHoverIn={() => setHover(true)}
       onHoverOut={() => setHover(false)}
       onFocus={() => setFocus(true)}
@@ -169,7 +172,7 @@ export function ToolbarButton({
         onPress();
       }}
       style={({ pressed }) => ({
-        width: 36, height: 40, alignItems: "center", justifyContent: "center",
+        opacity: disabled ? 0.5 : 1, width: 36, height: 40, alignItems: "center", justifyContent: "center",
         borderRadius: 6,
         backgroundColor: selected || hover || focus || pressed ? colors.surface2 : "transparent",
       })}
@@ -177,7 +180,8 @@ export function ToolbarButton({
       <Icon name={icon} size={15} color={colors.foregroundMuted} />
       {(hover || focus) && (
         <View pointerEvents="none" style={{
-          position: "absolute", top: 42, right: 0, width: 128, alignItems: "flex-end",
+          position: "absolute", top: 42, ...(alignLeft ? { left: 0 } : { right: 0 }),
+          width: 160, alignItems: alignLeft ? "flex-start" : "flex-end",
         }}>
           <Text style={{
             color: colors.foreground, backgroundColor: colors.surface2, fontSize: 12,
