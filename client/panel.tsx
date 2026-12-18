@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { View, Text, Pressable } from "react-native";
+import { Platform, View, Text, Pressable } from "react-native";
 import {
   ScrollView,
   Icon,
@@ -684,6 +684,7 @@ export function PulsePanel({
         title={detail?.title || "Details"}
         open={Boolean(detail)}
         wide={Boolean(detail?.wide)}
+        scrollable={!detail?.source || Platform.OS === "web"}
         colors={colors}
         close={() => setDetail(null)}
       >
@@ -796,6 +797,7 @@ export function PulsePanel({
         ) : detail?.source ? (
           <SourcePreview
             {...detail.source}
+            fullFile
             colors={colors}
           />
         ) : (

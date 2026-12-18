@@ -1,7 +1,8 @@
 import { useMemo, type ReactNode } from "react";
 import type { Preview } from "../shared/rpc";
-import { Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import {
+  FlatList,
   ScrollView,
   copyText,
   useToast,
@@ -13,41 +14,61 @@ export function SourcePreview({
   text,
   spans,
   colors,
+  fullFile = false,
   startLine = 1,
   endLine,
 }: Preview & {
   colors: Colors;
+  fullFile?: boolean;
   startLine?: number;
   endLine?: number;
 }) {
   const toast = useToast();
-  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const value = useMemo(() => text.replace(/\r\n/g, "\n"), [text]);
+  const lines = useMemo(() => value.split("\n"), [value]);
+  const native = Platform.OS !== "web";
   const code = useMemo(() => {
-    const value = text.replace(/\r\n/g, "\n");
-    if (!spans?.length) return value;
+    let previousEnd = 0;
+    const valid = spans?.every(([start, end]) => {
+      if (start < previousEnd || start >= end || end > value.length) return false;
+      previousEnd = end;
+      return true;
+    });
+    if (!valid || !spans?.length) return native ? lines : [value];
     const palette = {
       keyword: colors.accent, type: colors.accent, call: colors.statusWarning,
       cypress: colors.accent, string: colors.statusSuccess,
       number: colors.statusWarning, comment: colors.foregroundMuted,
     };
-    const pieces: ReactNode[] = [];
+    // Native rows share the original UTF-16 offsets, including multiline tokens.
     let offset = 0;
-    for (const [start, end, role] of spans) {
-      if (start < offset || start >= end || end > value.length) return value;
-      if (start > offset) pieces.push(value.slice(offset, start));
-      pieces.push(
-        <Text key={start} style={{
-          color: palette[role],
-          fontWeight: role === "cypress" ? "600" : "400",
-          fontStyle: role === "comment" ? "italic" : "normal",
-        }}>{value.slice(start, end)}</Text>,
-      );
-      offset = end;
-    }
-    pieces.push(value.slice(offset));
-    return pieces;
-  }, [text, spans, colors]);
-  return (
+    let token = 0;
+    return (native ? lines : [value]).map(line => {
+      const pieces: ReactNode[] = [];
+      const limit = offset + line.length;
+      while (token < spans.length && spans[token][0] < limit) {
+        const [start, end, role] = spans[token];
+        if (start > offset) pieces.push(value.slice(offset, start));
+        const from = Math.max(offset, start);
+        offset = Math.min(end, limit);
+        if (from < offset) {
+          pieces.push(
+            <Text key={start} style={{
+              color: palette[role],
+              fontWeight: role === "cypress" ? "600" : "400",
+              fontStyle: role === "comment" ? "italic" : "normal",
+            }}>{value.slice(from, offset)}</Text>,
+          );
+        }
+        if (end > limit) break;
+        token++;
+      }
+      if (offset < limit) pieces.push(value.slice(offset, limit));
+      offset = limit + 1;
+      return pieces;
+    });
+  }, [value, lines, spans, colors, native]);
+  const header = (
     <View style={{ gap: 12 }}>
       <Text
         selectable
@@ -73,6 +94,45 @@ export function SourcePreview({
           }}
         />
       </View>
+    </View>
+  );
+  if (native) {
+    // Keep numbers beside wrapped code. Only full files own the vertical list,
+    // since snippets already scroll inside the test details sheet.
+    const font = { fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace", fontSize: 12, lineHeight: 19 };
+    const digits = String(startLine + lines.length - 1).length;
+    const renderLine = ({ item, index }: { item: ReactNode; index: number }) => (
+      <View key={index} style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+        <Text accessible={false} style={{ ...font, color: colors.foregroundMuted }}>
+          {String(startLine + index).padStart(digits, "\u00a0")}
+        </Text>
+        <Text selectable style={{ ...font, flex: 1, minWidth: 0, color: colors.foreground }}>
+          {item}
+        </Text>
+      </View>
+    );
+    if (fullFile) {
+      return (
+        <FlatList
+          style={{ flex: 1 }}
+          data={code}
+          keyExtractor={(_, index) => String(startLine + index)}
+          ListHeaderComponent={header}
+          ListHeaderComponentStyle={{ marginBottom: 12 }}
+          renderItem={renderLine}
+        />
+      );
+    }
+    return (
+      <View style={{ gap: 12 }}>
+        {header}
+        <View>{code.map((item, index) => renderLine({ item, index }))}</View>
+      </View>
+    );
+  }
+  return (
+    <View style={{ gap: 12 }}>
+      {header}
       <ScrollView
         horizontal
         style={{ flexGrow: 0 }}
@@ -100,7 +160,7 @@ export function SourcePreview({
             lineHeight: 19,
           }}
         >
-          {code}
+          {code[0]}
         </Text>
       </ScrollView>
     </View>

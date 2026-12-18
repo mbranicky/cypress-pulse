@@ -14,6 +14,7 @@ export function DetailModal({
   title,
   open,
   wide,
+  scrollable = true,
   close,
   colors,
   children,
@@ -21,12 +22,13 @@ export function DetailModal({
   title: string;
   open: boolean;
   wide: boolean;
+  scrollable?: boolean;
   close(): void;
   colors: Colors;
   children: ReactNode;
 }) {
   const { width, height } = useWindowDimensions();
-  if (!wide || width < 720)
+  if (!scrollable || !wide || width < 720)
     return (
       <Modal
         title={title}
@@ -35,7 +37,7 @@ export function DetailModal({
           if (!value) close();
         }}
       >
-        <Modal.Content>{children}</Modal.Content>
+        <Modal.Content scrollable={scrollable}>{children}</Modal.Content>
       </Modal>
     );
   return (
