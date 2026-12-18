@@ -57,7 +57,7 @@ export function StatusIcon({
 }
 export function Action({
   label,
-  count,
+  count: rawCount,
   icon,
   onPress,
   colors,
@@ -74,6 +74,7 @@ export function Action({
   primary?: boolean;
   selected?: boolean;
 }) {
+  const count = rawCount !== undefined && rawCount > 0 ? rawCount : undefined;
   return (
     <Pressable
       accessibilityRole="button"
