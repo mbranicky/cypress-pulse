@@ -2,8 +2,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { exec, npmCommand, root } from "./package.mjs";
 
-const version = process.argv[2] || "0.20.0";
-const targets = ["0.20.0", "0.20.1", "0.20.2", "0.20.3", "0.21.0", "0.21.1", "0.21.2", "0.21.3"];
+const targets = ["0.21.0", "0.21.1", "0.21.2", "0.21.3", "0.21.4", "0.21.5", "0.21.6", "0.22.0", "0.22.1"];
+const version = process.argv[2] || targets[0];
 if (!targets.includes(version)) {
   throw new Error(`Choose a supported SDK target: ${targets.join(", ")}.`);
 }
@@ -18,14 +18,16 @@ try {
     "--ignore-scripts", "--legacy-peer-deps", "--no-audit", "--no-fund",
     ...["plugin", "client", "protocol"].map((name) => `@getpaseo/${name}@${version}`),
   ], { timeout: 120_000 });
-  // Paseo 0.20.1+ pins zod exactly; a second zod version beside the locked
-  // one makes tsc compare both type trees and run out of memory.
-  await rm(join(scratch, "node_modules", "zod"), { recursive: true, force: true });
-  const paths = {};
+  // Use one Zod type tree matching the target SDK, including imports from our source.
+  const paths = { zod: [join(scratch, "node_modules/zod/index.d.cts")] };
+  const zod = JSON.parse(await readFile(join(scratch, "node_modules/zod/package.json"), "utf8"));
   for (const name of ["plugin", "client", "protocol"]) {
     const pkg = join(scratch, "node_modules", "@getpaseo", name);
     const metadata = JSON.parse(await readFile(join(pkg, "package.json"), "utf8"));
     if (metadata.version !== version) throw new Error(`Unexpected ${name} SDK version.`);
+    if (name === "plugin" && metadata.peerDependencies.zod !== zod.version) {
+      throw new Error(`Expected Zod ${metadata.peerDependencies.zod}, found ${zod.version}.`);
+    }
     paths[`@getpaseo/${name}`] = [join(pkg, "dist/index.d.ts")];
     paths[`@getpaseo/${name}/*`] = [join(pkg, "dist/*")];
   }

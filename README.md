@@ -2,11 +2,11 @@
 
 <img src="assets/icon.png" width="64" height="64" alt="Cypress Pulse Signal icon">
 
-Current version: **1.5.0** · [Release notes](RELEASE_NOTES.md) · [Release procedure](RELEASING.md)
+Current version: **1.5.1** · [Release notes](RELEASE_NOTES.md) · [Release procedure](RELEASING.md)
 
 Watch Cypress tests from Paseo’s Explorer panel while your agent works. Follow live spec progress, browse tests grouped by their spec file, inspect source, and browse screenshots and spec videos without leaving the workspace. A composer pill above the prompt keeps the run visible when the panel is closed.
 
-**1.5.0** adds highlighted source previews, batch progress, run comparisons and failed-suite reruns. Supports Paseo **0.20.x and 0.21.x**. See [release notes](RELEASE_NOTES.md#150).
+**1.5.1** supports Paseo **0.21.x and 0.22.x**, fixes blank full-file previews on iPhone and hides empty filter badges. See [release notes](RELEASE_NOTES.md#151).
 
 The npm package name is **`paseo-cypress-pulse`**. Paseo’s plugin ID, the helper command, and the agent skill remain `cypress-pulse`; the GitHub repository remains `mbranicky/cypress-pulse`.
 
@@ -39,19 +39,19 @@ The composer pill keeps run status visible without a toolbar spinner. Click it t
 
 ## Get started
 
-Install version **1.5.0**, including support for Paseo 0.21:
+Install version **1.5.1**, for Paseo 0.21 or 0.22:
 
 ```sh
-paseo plugin install npm:paseo-cypress-pulse@1.5.0
+paseo plugin install npm:paseo-cypress-pulse@1.5.1
 ```
 
 Existing npm installations can update with:
 
 ```sh
-paseo plugin update cypress-pulse --version 1.5.0 --yes
+paseo plugin update cypress-pulse --version 1.5.1 --yes
 ```
 
-For installation from Git, use `paseo plugin install github:mbranicky/cypress-pulse --ref paseo-cypress-pulse-v1.5.0`.
+For installation from Git, use `paseo plugin install github:mbranicky/cypress-pulse --ref paseo-cypress-pulse-v1.5.1`.
 
 1. Open a project workspace in Paseo, then choose **Open Cypress Pulse** in the Command Center. The panel opens in Explorer.
 2. Click **Install skill** in the panel. It adds user-level skill links on the daemon host in `~/.agents/skills`, `~/.claude/skills`, and `~/.codex/skills`.
@@ -67,7 +67,7 @@ The installer runs only when clicked. Existing files or links owned by another i
 
 | Component            | Supported versions      |
 | -------------------- | ----------------------- |
-| Paseo app and daemon | `>=0.20.0 <0.22.0`      |
+| Paseo app and daemon | `>=0.21.0 <0.23.0`      |
 | Project Cypress      | `>=16.0.0 <17.0.0`      |
 | Helper Node.js       | `^22.18.0` or `^24.0.0` |
 
@@ -77,11 +77,11 @@ The installer runs only when clicked. Existing files or links owned by another i
 - The summary shows browser, run mode, elapsed time, completed tests and specs, outcomes, and retries. Spinners in the panel indicate an active run. A non-spinning Cypress pill appears above each agent’s prompt in the workspace, alongside other plugins’ pills; click it to open Cypress Pulse in Explorer.
 - The segmented progress bar distinguishes passed, failed, flaky, pending, and skipped tests. A **flaky** test passed after retrying; it is counted once, separately from clean passes in the legend. Batch totals are labeled **known tests** until all specs have loaded because Cypress does not know the contents of unevaluated files.
 - Tests are grouped by **spec file**, with outcome and retry counts in each header. Running and failing files appear first and start expanded; completed files start collapsed. Click the chevron, folder path, counts, or card background to expand or collapse a file. Test-detail and screenshot controls keep their own actions.
-- Click only the **filename or adjacent arrow** to read its current source, with line numbers and **Copy source**. Full files and individual test snippets use theme-aware syntax highlighting for JavaScript, TypeScript, JSX, TSX and module variants. Previews over 131,072 UTF-16 code units or 2,500 highlighted spans fall back to plain text. Desktop source dialogs are up to 1120 px wide, and shrink to fit smaller screens. This opens a read-only preview inside Paseo rather than a native editor tab.
+- Click only the **filename or adjacent arrow** to read its current source, with line numbers and **Copy source**. Full files and individual test snippets use theme-aware syntax highlighting for JavaScript, TypeScript, JSX, TSX and module variants. Previews over 131,072 UTF-16 code units or 2,500 highlighted spans fall back to plain text. On iPhone, long lines wrap beside their original line numbers. Desktop source dialogs are up to 1120 px wide, and shrink to fit smaller screens. This opens a read-only preview inside Paseo rather than a native editor tab.
 - Failures appear first inside each file. Expand a test for its message; **Stack trace** and **Copy error** provide more detail. **Failed** shows only failing files and tests, while their headers keep the full file counts. **Flaky** shows only files and tests that passed after a retry. **Skipped / Disabled** shows Cypress skipped and pending tests (including disabled tests). Queued tests in an active interactive run are excluded.
 - **Compare runs** shows differences against an earlier run in the same project. The earlier run must share a recorded spec path. Cypress Pulse prefers the original run for reruns, then identical file sets. Use **Change earlier run** to choose another match or **Recent runs** to change the current run. Missing, skipped and ambiguous tests are listed separately. Live comparisons are provisional.
 - **Needs attention** groups failed, flaky and interrupted suites in the selected run. Open the first result directly or expand the summary to find a suite.
-- Filter badges count individual tests across the selected run, including results beyond the 300-detail limit. Search and filters narrow the list while the badges keep showing run totals.
+- Only nonempty categories show badges. **All** always appears without a count. Badges count individual tests across the selected run, including results beyond the 300-detail limit. Search and filters narrow the list while the badges keep showing run totals.
 - **Copy failure report** copies failures and run diagnostics for the entire selected run, regardless of search or filters. It limits stack traces and omits common credential patterns. Review free-form test output before sharing it.
 - **Search tests and files** matches file paths and full test titles (including suite names), case-insensitively. Search combines with the selected status filter and scans all tests before the 300-detail display limit. Clearing the field restores the selected filter’s results. Run and file counts remain unchanged.
 - Expand any test for **Test details** and **Logs**. Details include the test declaration with original line numbers, the spec, status, duration, retries, browser, mode, and available failure diagnostics. **Copy source** copies the snippet; **Open full file** opens the existing full-spec source preview. Source is read-only current file content. The parser matches the full suite/test title and reports unavailable or ambiguous declarations instead of guessing. Interactive **Logs** shows Cypress command history (including `cy.log()` and hook commands), with search, copy, refresh, and retry-attempt navigation. It does not capture arbitrary browser `console.log()` output. Logs are read from the original live session and run; rerunning or closing that session can make them unavailable. Batch runs explain that command logs were not captured.
@@ -199,7 +199,7 @@ One-time setup is required on GitHub and npmjs.com. See the
 
 ## Development and verification
 
-[GitHub Actions](https://github.com/mbranicky/cypress-pulse/actions/workflows/tests.yml) runs typechecking, unit tests, and Cypress integration tests for pull requests targeting `main` and every push to `main`, using Ubuntu with Node 22.18.0 and 24.x. PR tests run when a pull request is opened, reopened, or updated with new commits. Marking a draft ready for review does not rerun unchanged code. Both Node jobs typecheck the client, server and shared code against Paseo 0.20.0 through 0.20.3 and 0.21.0 through 0.21.3. The locked development SDK is 0.20.0, matching the supported minimum. Run `npm run typecheck:paseo-021` and `npm run typecheck:paseo-020` locally for the isolated checks. CI pins Chrome for Testing 156.0.8078.80 for Chromium integrations because Cypress 16.1.1 fails before tests start with Chrome 158. The test workflow also supports manual runs and tests the npm publication gates. It audits production dependencies and verifies a clean production-only npm package, including Git dependency preparation and real Cypress runs through the packaged helper.
+[GitHub Actions](https://github.com/mbranicky/cypress-pulse/actions/workflows/tests.yml) runs typechecking, unit tests, and Cypress integration tests for pull requests targeting `main` and every push to `main`, using Ubuntu with Node 22.18.0 and 24.x. PR tests run when a pull request is opened, reopened, or updated with new commits. Marking a draft ready for review does not rerun unchanged code. Both Node jobs typecheck the client, server and shared code against Paseo 0.21.0 through 0.21.6 and 0.22.0 through 0.22.1. The locked development SDK is 0.21.0, matching the supported minimum. Run `npm run typecheck:paseo-021` and `npm run typecheck:paseo-022` locally for the isolated checks. CI pins Chrome for Testing 156.0.8078.80 for Chromium integrations because Cypress 16.1.1 fails before tests start with Chrome 158. The test workflow also supports manual runs and tests the npm publication gates. It audits production dependencies and verifies a clean production-only npm package, including Git dependency preparation and real Cypress runs through the packaged helper.
 
 ```sh
 npm ci
@@ -215,12 +215,12 @@ After changes, typecheck and run `paseo plugin reload cypress-pulse`.
 
 Unit tests cover reporting, retries, empty runs, interruption, runtime gates, session targeting, report freshness, skill installation with ownership protection, file grouping, and source-preview boundaries. Integration tests run real Cypress against isolated CommonJS, ESM, and TypeScript configurations, checking asynchronous hooks, tasks, reporter preservation, and unchanged source checksums. The live regression observes passed, failed, and flaky outcomes before spec completion, then checks that optional 2× capture doubles failure PNG dimensions. Additional regression tests compare native and monitored runs with `@cypress/webpack-preprocessor`, named `ts-loader`, TypeScript support files, and aliases. They cover both a root CommonJS config and a nested ESM TypeScript config, including relative reads during config import, tasks, and later hooks.
 
-Release verification includes SDK checks for every supported Paseo line, 44 regression tests, seven real Cypress integrations, clean production-package installation and isolated Paseo runtime checks. The [release verification report](https://github.com/mbranicky/cypress-pulse/blob/main/RELEASE_READINESS.md) records evidence for each version, artifact checksums and distribution steps. Ubuntu CI covers both supported Node lines; macOS desktop checks exercise Paseo integration.
+Release verification includes SDK checks for every supported Paseo line, 68 regression tests, seven real Cypress integrations, clean production-package installation and isolated Paseo runtime checks. The [release verification report](https://github.com/mbranicky/cypress-pulse/blob/main/RELEASE_READINESS.md) records evidence for each version, artifact checksums and distribution steps. Ubuntu CI covers both supported Node lines; macOS desktop checks exercise Paseo integration.
 
 
 Previously verified with Paseo 0.11.2 on macOS, Cypress 16.1.1, and Cypress 16.0.0 for the minimum-version batch path. Live interactive Electron sessions, reruns, failure messages, batch screenshot previews, one-click skill installation, grouped file sections, source previews, narrow Explorer layouts, and Ghostty/Light themes were checked in the desktop app. Compatibility checks used Node 22.18.0 and 24.16.0. The webpack regression cases also passed on Cypress 16.0.0 with Node 22.18.0 in headed Chrome. Chrome open-mode partial results were also verified on Cypress 16.0.0 with Node 22.18.0. Live partial results, live failure reports, spinners, card interactions, wide source dialogs, original-pixel image zoom, and a 320 px Explorer panel were verified in Paseo for 0.4.0.
 
-Ubuntu batch integration tests pass in CI on both supported Node lines. Windows, Linux desktop, and mobile clients are not yet verified. Component tests are outside the current compatibility matrix. Supported ranges are enforced; unusual project plugins and configurations may need further compatibility testing.
+Ubuntu batch integration tests pass in CI on both supported Node lines. Full-file source previews have been checked on iPhone. Broader mobile support, Windows and Linux desktop remain unverified. Component tests are outside the current compatibility matrix. Supported ranges are enforced; unusual project plugins and configurations may need further compatibility testing.
 
 Webpack, its Cypress preprocessor, and ts-loader are pinned development-only regression dependencies. They are not installed in monitored projects or required by the helper.
 
