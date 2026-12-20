@@ -1,5 +1,14 @@
 # Release verification
 
+## 1.5.1
+
+Paseo 0.22.1 rejected the old manifest. Changing the range to `>=0.21.0 <0.23.0` restored activation without a runtime API change. The locked minimum is 0.21.0. All nine SDK checks passed across 0.21.0–0.21.6 and 0.22.0–0.22.1, each with its own matching Zod declarations.
+
+- Node 22.18.0 and 24.16.0 passed the source and integration checks before the bump. The 1.5.1 candidate passed 68 source tests, 14 publication checks, 60 installed-module tests and seven Cypress integrations on Node 24.16.0.
+- The production audit was clean. The full audit reported development advisories, including Windows process handling, WebSocket and Zod issues. The minimum SDK pins its host peers. The installed package needs only TypeScript alongside the plugin.
+- The isolated 0.22.1 desktop and daemon loaded the production-only package. Verified skill links, a saved video preference across reload during a batch, live progress, failed and flaky results, empty filter badges hidden, source and test details, screenshot and video previews and a linked rerun of only the failing suite. Interactive Electron showed command logs and rejected a stale request after rerunning the spec. The iPhone preview fix was previously confirmed on device in PR #30.
+- Two builds produced identical 66-file tarballs of 2,177,986 bytes. SHA-256 `c888383fe936a9d8a2a3d5e7cf75ee6cd049b0c643317f3f4d79eea051993c32`.
+
 ## 1.5.0
 
 Paseo 0.21.3 desktop and daemon loaded the plugin in an isolated profile. Checked the full JavaScript preview, test snippet, original line numbers and matched comparison against the original run. CI includes SDK 0.21.3 and retains the locked 0.20.0 minimum. Unit coverage includes JS, TS, JSX, TSX, module variants and plain-text fallback.

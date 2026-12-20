@@ -2,6 +2,12 @@
 
 Version history from the repository's implementation commits. These entries describe plugin versions; they do not imply npm publication.
 
+## 1.5.1
+
+- Supports Paseo 0.21.x and 0.22.x, including 0.22.1. On Paseo 0.20.x, keep Cypress Pulse 1.5.0 until you upgrade the app and daemon.
+- Fixes long specs showing only line numbers on iPhone. Source lines wrap beside their numbers.
+- Shows filter badges only for categories with results. All stays unnumbered.
+
 ## 1.5.0
 
 - Read highlighted JavaScript, TypeScript, JSX and TSX in full specs and individual test snippets, with original line numbers and copy controls.

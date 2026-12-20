@@ -45,8 +45,8 @@ jobs:
       - name: Typecheck Paseo 0.21 compatibility
         run: npm run typecheck:paseo-021
 
-      - name: Typecheck Paseo 0.20 compatibility
-        run: npm run typecheck:paseo-020
+      - name: Typecheck Paseo 0.22 compatibility
+        run: npm run typecheck:paseo-022
 
       # Cypress 16.1.1 fails before tests start with the runner's Chrome 158.
       # Keep Chromium-specific screenshot-scale coverage on a known compatible build.
